@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Halo Aiko! — House Ilmu HRIS</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            hi: {
+              navy: '#0B2545',
+              navyMid: '#133B6B',
+              navyDark: '#071930',
+              orange: '#F58220',
+              orangeHover: '#E06D10',
+              bg: '#F4F7FA'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #F4F7FA; color: #1E293B; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+    .sidebar-item-active { background-color: #1D4ED8; color: #FFFFFF; box-shadow: 0 4px 12px rgba(29, 78, 216, 0.35); }
+    .fade-in { animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area { position: fixed !important; left: 0; top: 0; width: 100% !important; background: #fff !important; padding: 16px !important; z-index: 99999; box-shadow: none !important; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-orange-100 selection:text-orange-700">
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <!-- MODAL OVERLAY -->
+  <div id="modal-overlay" class="fixed inset-0 bg-slate-900/55 backdrop-blur-sm z-[100] hidden items-center justify-center p-3 sm:p-5 no-print">
+    <div id="modal-content" class="bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-2xl w-full max-h-[92vh] overflow-y-auto custom-scroll fade-in p-5 sm:p-6"></div>
+  </div>
+
+  <!-- DEDICATED PRINT AREA (FOR KPI PDF & MONTHLY LOGBOOK) -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#0B2545] via-[#133B6B] to-[#071930] relative overflow-hidden">
+    <div class="absolute -top-24 -left-24 w-96 h-96 bg-orange-500/15 rounded-full blur-3xl"></div>
+    <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl"></div>
+
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-8 relative z-10 border border-white/20 fade-in">
+      <div class="flex flex-col items-center text-center mb-7">
+        <div id="login-logo" class="w-20 h-20 mb-3 drop-shadow-md"></div>
+        <h1 class="text-2xl font-extrabold text-[#0B2545] tracking-tight">Halo <span class="text-[#F58220]">Aiko!</span></h1>
+        <p class="text-xs text-slate-500 mt-1">House Ilmu Indonesia HRIS &bull; Portal Terpadu</p>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Pilih Role Akses</label>
+          <select id="login-role" required class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition">
+            <option value="Member Biasa">Member Biasa</option>
+            <option value="Admin HCS">Admin HCS</option>
+            <option value="Member Leader">Member Leader</option>
+            <option value="CEO">CEO</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">ID Akun</label>
+          <input type="text" id="login-id" required placeholder="Contoh: HI-ADM01" value="HI-ADM01"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">Password Akun</label>
+          <div class="relative">
+            <input type="password" id="login-password" required placeholder="Masukkan password" value="123456"
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition pr-11" />
+            <button type="button" onclick="togglePassword('login-password')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-[#0B2545] hover:bg-[#133B6B] text-white font-semibold text-sm shadow-lg shadow-blue-950/20 transition flex items-center justify-center gap-2 mt-2">
+          <span>Masuk ke Sistem</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-slate-100">
+        <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider text-center mb-2.5">Akun Demo Cepat (Password: 123456)</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="quickFill('Member Biasa', 'HI-0241')" class="text-xs px-3 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 font-medium transition text-left">
+            <span class="block font-bold">Member Biasa</span><span class="text-[10px] text-slate-400">HI-0241 (Alya)</span>
+          </button>
+          <button type="button" onclick="quickFill('Admin HCS', 'HI-ADM01')" class="text-xs px-3 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 font-medium transition text-left">
+            <span class="block font-bold">Admin HCS</span><span class="text-[10px] text-slate-400">HI-ADM01 (Dinda)</span>
+          </button>
+          <button type="button" onclick="quickFill('Member Leader', 'HI-LDR01')" class="text-xs px-3 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 font-medium transition text-left">
+            <span class="block font-bold">Member Leader</span><span class="text-[10px] text-slate-400">HI-LDR01 (Aiko)</span>
+          </button>
+          <button type="button" onclick="quickFill('CEO', 'HI-CEO01')" class="text-xs px-3 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 font-medium transition text-left">
+            <span class="block font-bold">CEO</span><span class="text-[10px] text-slate-400">HI-CEO01 (Lutfia)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP LAYOUT ==================== -->
+  <div id="app-screen" class="hidden min-h-screen flex bg-[#F4F7FA] no-print">
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-40 hidden lg:hidden"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-[#0B2545] text-slate-200 flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0 shrink-0 shadow-xl">
+      <div class="p-5 flex items-center gap-3 border-b border-white/10">
+        <div id="sidebar-logo" class="w-10 h-10 shrink-0"></div>
+        <div class="leading-tight">
+          <div class="font-bold text-white text-base tracking-tight">Halo <span class="text-[#F58220]">Aiko!</span></div>
+          <div class="text-[11px] text-slate-300 font-medium">House Ilmu HRIS</div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="ml-auto lg:hidden text-slate-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="px-5 pt-4 pb-2">
+        <span id="sidebar-role-label" class="text-[10px] font-bold uppercase tracking-widest text-blue-300/80">RUANG ADMIN / HC</span>
+      </div>
+
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto custom-scroll px-3 space-y-1 pb-4"></nav>
+
+      <div class="p-3 border-t border-white/10 bg-[#071930]/70">
+        <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 transition">
+          <div id="sidebar-avatar" class="w-9 h-9 rounded-full bg-blue-600/40 border border-blue-400/30 flex items-center justify-center text-white font-bold text-xs shrink-0">DS</div>
+          <div class="min-w-0 flex-1">
+            <div id="sidebar-user-name" class="text-xs font-semibold text-white truncate">Dinda Salma</div>
+            <div id="sidebar-user-div" class="text-[10px] text-slate-400 truncate">Human Capital</div>
+          </div>
+          <button onclick="logout()" title="Keluar" class="p-1.5 text-slate-400 hover:text-[#F58220] transition rounded-lg hover:bg-white/5">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTENT WRAPPER -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 lg:px-8 h-16 flex items-center justify-between gap-4 shadow-sm">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100"><i data-lucide="menu" class="w-5 h-5"></i></button>
+          <div class="flex items-center gap-2 text-xs sm:text-sm truncate">
+            <span class="text-slate-400 font-medium hidden sm:inline">Halo Aiko! &bull; House Ilmu HRIS</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-300 hidden sm:inline"></i>
+            <span id="header-breadcrumb" class="font-bold text-[#0B2545] truncate">Dashboard</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div class="hidden sm:flex items-center bg-slate-100 p-1 rounded-full border border-slate-200 text-xs font-semibold">
+            <span id="header-role-pill" class="px-3 py-1 rounded-full bg-white text-[#0B2545] shadow-sm">Admin HCS</span>
+            <span class="px-3 py-1 text-slate-500">HI Portal</span>
+          </div>
+          <button onclick="showNotifications()" class="relative p-2 rounded-full text-slate-500 hover:bg-slate-100 transition">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-[#F58220] rounded-full ring-2 ring-white"></span>
+          </button>
+          <button onclick="navigate('profil')" class="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-full hover:bg-slate-100 transition">
+            <div id="header-avatar" class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center">DS</div>
+            <div class="hidden md:block text-left leading-tight">
+              <div id="header-user-name" class="text-xs font-bold text-slate-800">Dinda Salma</div>
+              <div id="header-user-role" class="text-[10px] text-slate-500">Admin HCS</div>
+            </div>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto fade-in"></main>
+
+      <footer class="px-4 lg:px-8 py-4 border-t border-slate-200/70 text-[11px] text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2 bg-white/50">
+        <span>Halo Aiko! &bull; House Ilmu Indonesia HRIS (Simulasi Interaktif)</span>
+        <span>Versi 3.0 &bull; Bantuan &amp; Kebijakan Privasi</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    const TODAY = '2026-12-19';
+    const SOP_CATEGORIES = ['Semua', 'Umum', 'Technology', 'Marketing', 'Human Capital', 'Business Development', 'CEO Office'];
+
+    const HI_LOGO_SVG = `
+      <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+        <circle cx="60" cy="60" r="56" fill="#0B2545" />
+        <path d="M22 54 L60 22 L66 29 L30 59 Z" fill="#F58220" stroke="#F58220" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M98 54 L64 25 L59 31 L90 59 Z" fill="#FB923C" stroke="#FB923C" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M35 58 L50 58 L50 96 C50 99 47 101 44 101 L41 101 C38 101 35 99 35 96 Z" fill="#F58220"/>
+        <path d="M70 58 L85 58 L85 96 C85 99 82 101 79 101 L76 101 C73 101 70 99 70 96 Z" fill="#F58220"/>
+        <circle cx="60" cy="66" r="14" fill="#FB923C" stroke="#0B2545" stroke-width="3"/>
+        <path d="M55 79 L65 79 L63 86 L57 86 Z" fill="#F58220" stroke="#0B2545" stroke-width="2"/>
+        <path d="M57 88 L63 88" stroke="#0B2545" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M56 67 Q58 61 60 66 Q62 71 64 65" fill="none" stroke="#0B2545" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    `;
+
+    // ---------- APPLICATION STATE ----------
+    const state = {
+      currentUser: null,
+      activeTab: 'dashboard',
+      sopFilter: 'Semua',
+      sopSearch: '',
+      annFilter: 'aktif', // 'aktif' | 'selesai'
+      projectView: 'list', // 'list' | 'roadmap'
+      projectDivFilter: 'Semua',
+      activityFilter: 'all',
+      activitySearch: '',
+      selectedMissionId: 1,
+      selectedStaffOnboardingId: 'HI-0241',
+      users: [
+        { id: 'HI-ADM01', name: 'Dinda Salma', role: 'Admin HCS', division: 'Human Capital', title: 'HC Administrator', password: '123456', status: 'Aktif', avatar: 'DS', permissions: { dashboard: true, sop: true, pengumuman: true, pengajuan: true, onboarding: true, kpi: true, logbook: true, annCrud: true, kpiInput: true, projectPlanner: true, teamProfile: true }, profile: { strength: 'Empati tinggi, terorganisir', weakness: 'Perfeksionis', whoAreYou: 'Penggerak budaya kerja House Ilmu.', dreamGift: 'Liburan ke Kyoto', dob: '1998-04-12', domisili: 'Jakarta Selatan', wa: '081234567890', linkedin: 'linkedin.com/in/dindasalma', ig: '@dindasalma' } },
+        { id: 'HI-LDR01', name: 'Aiko Hanako Lasut', role: 'Member Leader', division: 'Technology', title: 'Vice President', password: '123456', status: 'Aktif', avatar: 'AH', permissions: { dashboard: true, sop: true, pengajuan: true, pengumuman: true, onboarding: true, kpi: true, logbook: true, annCrud: true, kpiInput: true, projectPlanner: true, teamProfile: true }, profile: { strength: 'Strategic thinking, frontend architecture', weakness: 'Terkadang over-commit', whoAreYou: 'Tech VP yang berfokus pada produk berdampak.', dreamGift: 'Monitor Ultrawide', dob: '2001-05-11', domisili: 'Manado', wa: '081355556666', linkedin: 'linkedin.com/in/aikohanako', ig: '@aikohanako' } },
+        { id: 'HI-0241', name: 'Alya Putri', role: 'Member Biasa', division: 'Technology', title: 'Frontend Developer', password: '123456', status: 'Aktif', avatar: 'AP', ghostingDays: 0, permissions: { dashboard: true, sop: true, pengumuman: true, pengajuan: true, onboarding: true, kpi: true, logbook: true, annCrud: false, kpiInput: false, projectPlanner: false, teamProfile: false }, profile: { strength: 'UI/UX enthusiast, cepat belajar', weakness: 'Public speaking', whoAreYou: 'Frontend developer yang suka desain bersih.', dreamGift: 'Mechanical Keyboard', dob: '2002-08-21', domisili: 'Bandung', wa: '081298765432', linkedin: 'linkedin.com/in/alyaputri', ig: '@alyaputri.dev' } },
+        { id: 'HI-CEO01', name: 'Lutfia Rahmannisa', role: 'CEO', division: 'CEO Office', title: 'CEO', password: '123456', status: 'Aktif', avatar: 'LR', permissions: { dashboard: true, sop: true, pengumuman: true, pengajuan: true, onboarding: true, kpi: true, logbook: true, annCrud: true, kpiInput: true, projectPlanner: true, teamProfile: true }, profile: { strength: 'Visioner, kepemimpinan hangat', weakness: 'Kurang istirahat', whoAreYou: 'Founder & CEO House Ilmu Indonesia.', dreamGift: 'Buku Biografi', dob: '1996-02-14', domisili: 'Jakarta Pusat', wa: '081111223344', linkedin: 'linkedin.com/in/lutfiarahmannisa', ig: '@lutfiarh' } },
+        { id: 'HI-0215', name: 'Nadia Safitri', role: 'Member Biasa', division: 'Marketing', title: 'Social Media Specialist', password: '123456', status: 'Aktif', avatar: 'NS', ghostingDays: 8, permissions: { dashboard: true, sop: true, pengumuman: true, pengajuan: true, onboarding: true, kpi: true, logbook: true, annCrud: false, kpiInput: false, projectPlanner: false, teamProfile: false }, profile: { strength: 'Kreatif, komunikasi hangat', weakness: 'Manajemen waktu', whoAreYou: 'Storyteller yang suka dunia konten.', dreamGift: 'Kamera Mirrorless', dob: '2002-01-19', domisili: 'Surabaya', wa: '085612344321', linkedin: 'linkedin.com/in/nadiasafitri', ig: '@nadiasafitri' } },
+        { id: 'HI-0255', name: 'Raka Pratama', role: 'Member Biasa', division: 'Business Development', title: 'Partnership Officer', password: '123456', status: 'Aktif', avatar: 'RP', permissions: { dashboard: true, sop: true, pengumuman: true, pengajuan: true, onboarding: true, kpi: true, logbook: true, annCrud: false, kpiInput: false, projectPlanner: false, teamProfile: false }, profile: { strength: 'Negosiasi, relasi luas', weakness: 'Dokumentasi rapi', whoAreYou: 'Penghubung peluang kolaborasi.', dreamGift: 'Sepatu Running', dob: '2000-09-02', domisili: 'Yogyakarta', wa: '081344445555', linkedin: 'linkedin.com/in/rakapratama', ig: '@rakapratama' } }
+      ],
+      sops: [
+        { id: 1, title: 'SOP Pengajuan Cuti, Izin & Sakit', category: 'Human Capital', version: 'v2.4', updatedBy: 'Dinda Salma', date: '18 Mei 2026', desc: 'Tata cara lengkap pengajuan cuti tahunan, izin pribadi, dan surat sakit.' },
+        { id: 2, title: 'Buku Panduan Budaya HI Way', category: 'Umum', version: 'v3.0', updatedBy: 'Lutfia Rahmannisa', date: '02 Apr 2026', desc: 'Nilai inti, visi misi, dan etika kolaborasi lintas divisi di House Ilmu Indonesia.' },
+        { id: 3, title: 'Standar Git Workflow & Code Review', category: 'Technology', version: 'v1.5', updatedBy: 'Aiko Hanako Lasut', date: '10 Des 2026', desc: 'Panduan branching, pull request, dan standar kualitas kode divisi Technology.' },
+        { id: 4, title: 'Brand Guideline & Copywriting IG', category: 'Marketing', version: 'v2.1', updatedBy: 'Nadia Safitri', date: '05 Des 2026', desc: 'Aturan warna, tipografi, dan tone of voice publikasi media sosial House Ilmu.' },
+        { id: 5, title: 'Playbook Pitching & Sponsorship', category: 'Business Development', version: 'v1.0', updatedBy: 'Raka Pratama', date: '28 Nov 2026', desc: 'Alur pendekatan partner, proposal sponsorship, dan follow-up MOU.' },
+        { id: 6, title: 'Protokol Rapat Strategis & OKR', category: 'CEO Office', version: 'v1.3', updatedBy: 'Lutfia Rahmannisa', date: '15 Nov 2026', desc: 'Panduan quarterly review dan penyusunan sasaran strategis tingkat eksekutif.' }
+      ],
+      announcements: [
+        { id: 1, title: 'Townhall Akhir Tahun House Ilmu 2026', category: 'Event Internal', author: 'Dinda Salma', role: 'Admin HCS', startDate: '2026-12-15', endDate: '2026-12-28', poster: '', formLink: 'https://forms.gle/houseilmu-townhall', meetingLink: 'https://zoom.us/j/123456789', content: 'Seluruh member dan leaders diharapkan hadir pada Townhall Akhir Tahun tanggal 28 Desember 2026 pukul 19.30 WIB. Mohon isi konfirmasi kehadiran melalui tombol form di bawah.' },
+        { id: 2, title: 'Pengumpulan Evaluasi KPI Q4 2026', category: 'Human Capital', author: 'Aiko Hanako Lasut', role: 'Member Leader', startDate: '2026-12-10', endDate: '2026-12-25', poster: '', formLink: 'https://forms.gle/houseilmu-kpi-q4', meetingLink: '', content: 'Kepada seluruh Leader divisi, mohon segera melengkapi evaluasi KPI untuk setiap member sebelum 25 Desember 2026.' },
+        { id: 3, title: 'Webinar Nasional UI/UX Mastery #12', category: 'Publik', author: 'Nadia Safitri', role: 'Marketing', startDate: '2026-11-01', endDate: '2026-11-15', poster: '', formLink: '', meetingLink: '', content: 'Webinar telah selesai dilaksanakan dengan 450+ peserta aktif. Terima kasih kepada seluruh panitia dan MC yang bertugas!' }
+      ],
+      permissions: [
+        { id: 1, userId: 'HI-0241', name: 'Alya Putri', division: 'Technology', type: 'Cuti Tahunan', date: '2026-12-24', reason: 'Liburan keluarga', status: 'Menunggu Persetujuan' },
+        { id: 2, userId: 'HI-0215', name: 'Nadia Safitri', division: 'Marketing', type: 'Sakit', date: '2026-12-18', reason: 'Demam tinggi & istirahat dokter', status: 'Disetujui' },
+        { id: 3, userId: 'HI-0255', name: 'Raka Pratama', division: 'Business Development', type: 'Izin Pribadi', date: '2026-12-20', reason: 'Urusan administrasi keluarga', status: 'Disetujui' }
+      ],
+      // Onboarding Mission Master (CRUD by Admin HCS)
+      missionDefs: [
+        { id: 1, title: 'Baca Buku Panduan HI Way & Buat Rangkuman', deadline: '2026-12-22', requirements: 'Upload ringkasan PDF/Docs minimal 1 halaman tentang nilai inti House Ilmu Indonesia.' },
+        { id: 2, title: 'Sesi Kenalan 5 Member Lintas Divisi', deadline: '2026-12-25', requirements: 'Lakukan ngobrol santai 15 menit dengan 5 teman beda divisi lalu lampirkan screenshot bukti.' },
+        { id: 3, title: 'Setup Tools Kerja & Logbook Perdana', deadline: '2026-12-20', requirements: 'Pastikan sudah join Discord/GDrive resmi dan mengisi logbook harian pertama.' }
+      ],
+      // Member Submissions
+      missionSubs: [
+        { missionId: 1, userId: 'HI-0241', fileName: 'Rangkuman_HI_Way_Alya.pdf', link: 'https://drive.google.com/alya-m1', notes: 'Sudah saya rangkum poin budaya utama.', status: 'Lulus' },
+        { missionId: 2, userId: 'HI-0241', fileName: 'Kolase_Kenalan_Alya.png', link: 'https://drive.google.com/alya-m2', notes: 'Kenalan dengan tim Marketing, BD, dan HC.', status: 'Menunggu Verifikasi' },
+        { missionId: 1, userId: 'HI-0215', fileName: 'Rangkuman_Nadia.pdf', link: 'https://drive.google.com/nadia-m1', notes: 'Mohon dicek ya kak Dinda.', status: 'Menunggu Verifikasi' },
+        { missionId: 3, userId: 'HI-0255', fileName: 'Bukti_Logbook_Raka.png', link: 'https://drive.google.com/raka-m3', notes: 'Sudah isi logbook perdana.', status: 'Lulus' }
+      ],
+      // KPI Vault (Matches attached PDF HI-LEADS template!)
+      kpiVault: [
+        {
+          id: 'kpi-nov-aiko',
+          nama: 'Aiko Hanako Lasut',
+          divisi: 'Technology',
+          jabatan: 'Vice President',
+          bulan: 'November',
+          tahun: '2026',
+          penilai: 'Lutfia Rahmannisa',
+          jabatanPenilai: 'CEO',
+          finalScore: 70.15,
+          finalGrade: 'B',
+          predicate: 'Good',
+          apresiasi: 'Halo Aikoo.. Thanks atas kebersamaan selama 6 bulan ini. Aku happy banget bisa kerjasama bareng kamu lagi. Semangaat selalu ya untuk semuaaa yang sedang Aiko usahakan ya. Yeay websitenya HI udah ready to use! Senaang sekalii rasanyaa..',
+          saran: 'Aiko, jangan pernah merasa sendiri ya, kalau butuh teman cerita berkabar, dan butuh insight ngobrol berkabar yaa, Aiko.',
+          rows: [
+            { no: 1, area: 'Attendance', total: '6.00', items: [
+              { kpi: 'Menghadiri kegiatan internal (Special Mentorship)', bobot: 10, target: '1', realisasi: '0', skor: '0.00', skorAkhir: '0.00', notes: '' },
+              { kpi: 'Mengisi Logbook harian sesuai WH', bobot: 10, target: '25', realisasi: '15', skor: '60.00', skorAkhir: '6.00', notes: '' }
+            ]},
+            { no: 2, area: 'Discipline', total: '21.20', items: [
+              { kpi: 'Menghadiri weekly meeting ataupun rapat koordinasi tepat waktu', bobot: 8, target: '2', realisasi: '2', skor: '100.00', skorAkhir: '8.00', notes: '' },
+              { kpi: 'Menyelesaikan tugas tepat waktu', bobot: 8, target: '100%', realisasi: '85%', skor: '85.00', skorAkhir: '6.80', notes: '' },
+              { kpi: 'Mematuhi peraturan dan norma yang berlaku di HI', bobot: 8, target: '100%', realisasi: '80%', skor: '80.00', skorAkhir: '6.40', notes: '' }
+            ]},
+            { no: 3, area: 'Communication', total: '13.00', items: [
+              { kpi: 'Mampu berkoordinasi dan berkomunikasi secara berkesinambungan', bobot: 10, target: '100%', realisasi: '90%', skor: '90.00', skorAkhir: '9.00', notes: '' },
+              { kpi: 'Memberikan ide atau masukan yang berguna dalam mendukung program tim', bobot: 5, target: '100%', realisasi: '80%', skor: '80.00', skorAkhir: '4.00', notes: '' }
+            ]},
+            { no: 4, area: 'Learning', total: '9.00', items: [
+              { kpi: 'Memanfaatkan kesempatan yang diberikan HI untuk mengasah skill', bobot: 7, target: '1', realisasi: '0', skor: '0.00', skorAkhir: '0.00', notes: '' },
+              { kpi: 'Memberikan kesempatan yang sama kepada setiap rekan divisi', bobot: 5, target: '100%', realisasi: '90%', skor: '90.00', skorAkhir: '4.50', notes: '' },
+              { kpi: 'Meningkatkan kinerja dengan mempertimbangkan evaluasi sebelumnya', bobot: 5, target: '100%', realisasi: '90%', skor: '90.00', skorAkhir: '4.50', notes: '' }
+            ]},
+            { no: 5, area: 'Teamwork', total: '8.75', items: [
+              { kpi: 'Berinteraksi secara adil dengan rekan divisi & suasana nyaman', bobot: 5, target: '100%', realisasi: '85%', skor: '85.00', skorAkhir: '4.25', notes: '' },
+              { kpi: 'Bersedia membantu rekan dalam menyelesaikan tugas', bobot: 5, target: '100%', realisasi: '90%', skor: '90.00', skorAkhir: '4.50', notes: '' }
+            ]},
+            { no: 6, area: 'Leadership', total: '12.20', items: [
+              { kpi: 'Mampu mengarahkan anggota divisi melaksanakan program kerja', bobot: 8, target: '100%', realisasi: '85%', skor: '85.00', skorAkhir: '6.80', notes: '' },
+              { kpi: 'Memberikan apresiasi terhadap keberhasilan kerja tim sendiri/lain', bobot: 6, target: '100%', realisasi: '90%', skor: '90.00', skorAkhir: '5.40', notes: '' }
+            ]}
+          ]
+        },
+        { id: 'kpi-okt-aiko', nama: 'Aiko Hanako Lasut', divisi: 'Technology', jabatan: 'Vice President', bulan: 'Oktober', tahun: '2026', penilai: 'Lutfia Rahmannisa', jabatanPenilai: 'CEO', finalScore: 84.50, finalGrade: 'A', predicate: 'Excellent', apresiasi: 'Kinerja Oktober sangat solid, arsitektur website berkembang pesat!', saran: 'Pertahankan komunikasi lintas divisi.', rows: null },
+        { id: 'kpi-des-alya', nama: 'Alya Putri', divisi: 'Technology', jabatan: 'Frontend Developer', bulan: 'Desember', tahun: '2026', penilai: 'Aiko Hanako Lasut', jabatanPenilai: 'Vice President', finalScore: 92.00, finalGrade: 'E', predicate: 'Outstanding', apresiasi: 'Slicing UI sangat cepat dan responsif di mobile!', saran: 'Perbanyak dokumentasi komponen.', rows: null }
+      ],
+      certificates: [
+        { id: 1, title: 'MC Webinar Nasional UI/UX #12', recipient: 'Alya Putri', date: '15 Nov 2026', issuer: 'Admin HCS', note: 'Atas kontribusi luar biasa membawakan acara Webinar Nasional dengan penuh energi dan profesional.' },
+        { id: 2, title: 'Best Contributor Technology Q4', recipient: 'Aiko Hanako Lasut', date: '10 Des 2026', issuer: 'CEO Office & HCS', note: 'Atas dedikasi memimpin pengembangan Website House Ilmu Indonesia hingga siap digunakan.' },
+        { id: 3, title: 'Moderator Townhall House Ilmu', recipient: 'Nadia Safitri', date: '28 Okt 2026', issuer: 'Admin HCS', note: 'Memandu diskusi interaktif seluruh divisi dengan sangat hangat dan tepat waktu.' }
+      ],
+      logbooks: [
+        { id: 1, userId: 'HI-0241', date: '2026-12-19', start: '09:00', end: '12:30', hours: 3.5, task: 'Slicing halaman dashboard Halo Aiko! & responsif mobile' },
+        { id: 2, userId: 'HI-LDR01', date: '2026-12-19', start: '09:00', end: '13:00', hours: 4.0, task: 'Code review frontend & sinkronisasi API internal' },
+        { id: 3, userId: 'HI-0241', date: '2026-12-18', start: '14:00', end: '17:00', hours: 3.0, task: 'Rapat mingguan divisi Technology & bug fixing' },
+        { id: 4, userId: 'HI-0255', date: '2026-12-19', start: '19:00', end: '21:30', hours: 2.5, task: 'Follow up proposal sponsorship partner kampus' },
+        { id: 5, userId: 'HI-ADM01', date: '2026-12-19', start: '08:30', end: '12:00', hours: 3.5, task: 'Rekap kalender absensi & review onboarding' },
+        { id: 6, userId: 'HI-LDR01', date: '2026-12-18', start: '19:30', end: '22:00', hours: 2.5, task: 'Testing deployment website House Ilmu v2' },
+        { id: 7, userId: 'HI-0215', date: '2026-12-11', start: '14:00', end: '16:30', hours: 2.5, task: 'Drafting konten reels akhir tahun' }
+      ],
+      calendarHolidays: ['2026-12-25', '2026-12-26'],
+      projects: [
+        {
+          id: 1,
+          title: 'Website Information & Site Handler (WISH)',
+          division: 'Technology',
+          subDivision: 'Web Development',
+          type: 'Core Project',
+          leader: 'Aiko Hanako Lasut',
+          description: 'Program operasional untuk memastikan seluruh informasi pada website House Ilmu selalu ter-update, valid, dan dipublikasikan sesuai pengajuan setiap divisi.',
+          evaluation: 'Batch 5: beberapa field kontak HITCC sempat kosong saat publish. Perbaikan: validasi wajib sebelum publish & auto-hide field kosong.',
+          startMonth: 'Juli',
+          endMonth: 'November',
+          status: 'Disetujui CEO',
+          revisionNote: '',
+          tasks: [
+            { id: 101, name: 'Audit field kosong pada halaman event & kontak', pic: 'Alya Putri', target: '2026-07-20', done: true },
+            { id: 102, name: 'Implementasi validasi auto-hide field kosong', pic: 'Aiko Hanako Lasut', target: '2026-08-15', done: true },
+            { id: 103, name: 'Sinkronisasi rutin ulasan event dengan Partnership', pic: 'Alya Putri', target: '2026-10-30', done: false }
+          ]
+        },
+        {
+          id: 2,
+          title: 'SEO Handal Tim HI (SEHATI)',
+          division: 'Technology',
+          subDivision: 'Web Development',
+          type: 'Initiated Project',
+          leader: 'Aiko Hanako Lasut',
+          description: 'Mengembangkan dan menerapkan strategi SEO (optimasi slug, metadata, keyword, indexing) agar website lebih mudah ditemukan di mesin pencari.',
+          evaluation: 'Batch 5 sudah memakai slug artikel namun performa trafik organik belum optimal. Batch 6 fokus riset keyword & Google Search Console.',
+          startMonth: 'Agustus',
+          endMonth: 'November',
+          status: 'Disetujui CEO',
+          revisionNote: '',
+          tasks: [
+            { id: 201, name: 'Riset keyword utama & audit teknis website', pic: 'Alya Putri', target: '2026-08-25', done: true },
+            { id: 202, name: 'Optimalisasi Google Search Console & sitemap', pic: 'Aiko Hanako Lasut', target: '2026-09-30', done: false }
+          ]
+        },
+        {
+          id: 3,
+          title: 'CIPTA (Redesign UI/UX Website)',
+          division: 'Technology',
+          subDivision: 'Web Development',
+          type: 'Initiated Project',
+          leader: 'Aiko Hanako Lasut',
+          description: 'Evaluasi serta redesign UI/UX website secara berkala berdasarkan feedback pengguna dan prinsip usability agar tampilan modern & nyaman.',
+          evaluation: 'Inisiasi baru Batch 6 untuk meningkatkan retensi pengunjung dan pengalaman mobile.',
+          startMonth: 'Agustus',
+          endMonth: 'Oktober',
+          status: 'Diajukan (Menunggu Review CEO)',
+          revisionNote: '',
+          tasks: []
+        },
+        {
+          id: 4,
+          title: 'Tech Documentation & Guidebook',
+          division: 'Technology',
+          subDivision: 'Web Development',
+          type: 'Initiated Project',
+          leader: 'Aiko Hanako Lasut',
+          description: 'Menyusun dokumentasi teknis, guidebook penggunaan website, workflow maintenance, struktur GitHub, dan deployment sebagai panduan batch berikutnya.',
+          evaluation: 'Di Batch 5 belum sempat selesai karena koordinasi HO kurang. Target draft Agustus dan finalisasi September.',
+          startMonth: 'Juli',
+          endMonth: 'September',
+          status: 'Perlu Revisi',
+          revisionNote: 'Tambahkan detail struktur folder GitHub dan jadwal finalisasi bareng HO.',
+          tasks: []
+        },
+        {
+          id: 5,
+          title: 'Logbook - Presensi - Working Hours & Punishment System',
+          division: 'Human Capital',
+          subDivision: 'HCS',
+          type: 'Core Project',
+          leader: 'Dinda Salma',
+          description: 'Sistem presensi logbook harian terintegrasi Working Hours dengan kategori punishment (Ringan, Sedang, Berat) untuk menjaga disiplin tim.',
+          evaluation: 'Rekap bulanan sudah berjalan. Perlu integrasi reminder otomatis untuk anggota yang belum mengisi 3x seminggu.',
+          startMonth: 'Juli',
+          endMonth: 'November',
+          status: 'Disetujui CEO',
+          revisionNote: '',
+          tasks: [
+            { id: 501, name: 'Sosialisasi aturan punishment logbook', pic: 'Dinda Salma', target: '2026-07-15', done: true },
+            { id: 502, name: 'Rekap bulanan & Top 10 Working Hours', pic: 'Dinda Salma', target: '2026-08-30', done: true }
+          ]
+        },
+        {
+          id: 6,
+          title: 'KPI System & Evaluasi 180 Derajat',
+          division: 'Human Capital',
+          subDivision: 'HCS',
+          type: 'Core Project',
+          leader: 'Dinda Salma',
+          description: 'Penerapan evaluasi KPI berbasis budaya baru HI (DEALS) serta form bottom-up PA Team to Leader setiap bulan.',
+          evaluation: 'Diperlukan timeline pengisian yang ketat agar laporan KPI leaders tepat waktu.',
+          startMonth: 'Juli',
+          endMonth: 'November',
+          status: 'Disetujui CEO',
+          revisionNote: '',
+          tasks: [
+            { id: 601, name: 'Publikasi template KPI HI-LEADS PDF', pic: 'Dinda Salma', target: '2026-07-25', done: true },
+            { id: 602, name: 'Evaluasi KPI Q4 seluruh divisi', pic: 'Dinda Salma', target: '2026-11-28', done: false }
+          ]
+        },
+        {
+          id: 7,
+          title: 'Content Plan IG @growathouseilmu',
+          division: 'Marketing 1',
+          subDivision: 'Copy & Design / Social Media',
+          type: 'Core Project',
+          leader: 'Nadia Safitri',
+          description: 'Menentukan kalender konten employer branding HI, penugasan divisi tiap 2 minggu, dan konsistensi Guideline Design.',
+          evaluation: 'Prioritaskan pengisian rutin IG @growathouseilmu dengan alur desain langsung ke desainer.',
+          startMonth: 'Juli',
+          endMonth: 'Oktober',
+          status: 'Diajukan (Menunggu Review CEO)',
+          revisionNote: '',
+          tasks: []
+        },
+        {
+          id: 8,
+          title: 'ARIOS Flow & Alur Persuratan Terintegrasi',
+          division: 'CEO Office',
+          subDivision: 'Finance & GA',
+          type: 'Initiated Project',
+          leader: 'Lutfia Rahmannisa',
+          description: 'Alur persuratan dan administrasi internal-eksternal House Ilmu Indonesia yang terintegrasi dalam ARIOS System termasuk arsip surat & MoU.',
+          evaluation: 'Menyederhanakan alur sertifikat dan nomor MoU agar tidak tercecer di chat WA.',
+          startMonth: 'Agustus',
+          endMonth: 'November',
+          status: 'Disetujui CEO',
+          revisionNote: '',
+          tasks: [
+            { id: 801, name: 'Sentralisasi arsip surat di satu spreadsheet', pic: 'Lutfia Rahmannisa', target: '2026-08-20', done: true },
+            { id: 802, name: 'Tambahkan direktori email seluruh tim HI', pic: 'Dinda Salma', target: '2026-09-15', done: false }
+          ]
+        }
+      ],
+      activityLogs: [
+        { id: 1, category: 'leader', time: '2026-12-19 09:42 WIB', actor: 'Dinda Salma', actorId: 'HI-ADM01', role: 'Admin HCS', module: 'Pengajuan Izin', detail: 'Menyetujui Izin Sakit Nadia Safitri' },
+        { id: 2, category: 'leader', time: '2026-12-19 10:15 WIB', actor: 'Lutfia Rahmannisa', actorId: 'HI-CEO01', role: 'CEO', module: 'Project Planner', detail: 'Meminta revisi pada proyek Tech Documentation & Guidebook' },
+        { id: 3, category: 'member', time: '2026-12-19 08:55 WIB', actor: 'Alya Putri', actorId: 'HI-0241', role: 'Member Biasa', module: 'Login', detail: 'Login ke sistem melalui portal web' },
+        { id: 4, category: 'member', time: '2026-12-19 12:35 WIB', actor: 'Alya Putri', actorId: 'HI-0241', role: 'Member Biasa', module: 'Logbook Absensi', detail: 'Mengisi Logbook harian (3.5 jam)' }
+      ]
+    };
+
+    // ---------- HELPERS ----------
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-[#0B2545]';
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto ${colors} text-white px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2.5 fade-in`;
+      el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle'}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+      container.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function openModal(html, maxW = 'max-w-2xl') {
+      const mc = document.getElementById('modal-content');
+      mc.className = `bg-white rounded-2xl shadow-2xl border border-slate-100 ${maxW} w-full max-h-[92vh] overflow-y-auto custom-scroll fade-in p-5 sm:p-6`;
+      mc.innerHTML = html;
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.remove('hidden'); overlay.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.add('hidden'); overlay.classList.remove('flex');
+    }
+
+    document.getElementById('modal-overlay').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-overlay') closeModal();
+    });
+
+    function togglePassword(id) {
+      const input = document.getElementById(id);
+      if (!input) return;
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function toggleSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (!sidebar || !backdrop) return;
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function calcHours(start, end) {
+      const [sh, sm] = String(start || '0:0').split(':').map(Number);
+      const [eh, em] = String(end || '0:0').split(':').map(Number);
+      const diff = (eh * 60 + em) - (sh * 60 + sm);
+      return diff > 0 ? Math.round((diff / 60) * 100) / 100 : 0;
+    }
+
+    function addLog(category, action, moduleName = 'Sistem') {
+      const u = state.currentUser;
+      if (!u) return;
+      const now = new Date();
+      const datePart = TODAY;
+      const timePart = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+      state.activityLogs.unshift({
+        id: Date.now() + Math.random(),
+        category,
+        time: `${datePart} ${timePart}`,
+        actor: u.name,
+        actorId: u.id,
+        role: u.role,
+        module: moduleName,
+        detail: action
+      });
+    }
+
+    function statusBadge(status) {
+      const map = {
+        'Disetujui': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Disetujui CEO': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        '100% Selesai': 'bg-blue-50 text-blue-700 border-blue-200',
+        'Lulus': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Aktif': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Nonaktif': 'bg-slate-100 text-slate-600 border-slate-200',
+        'Menunggu Persetujuan': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Diajukan (Menunggu Review CEO)': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Menunggu Verifikasi': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Perlu Revisi': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Belum Mengumpulkan': 'bg-slate-100 text-slate-600 border-slate-200',
+        'Belum Lulus': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Ditolak': 'bg-rose-50 text-rose-700 border-rose-200'
+      };
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${map[status] || 'bg-slate-50 text-slate-600 border-slate-200'}"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>${status}</span>`;
+    }
+
+    // ---------- LOGIN ----------
+    function quickFill(role, id) {
+      document.getElementById('login-role').value = role;
+      document.getElementById('login-id').value = id;
+      document.getElementById('login-password').value = '123456';
+    }
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const role = document.getElementById('login-role').value;
+      const id = document.getElementById('login-id').value.trim();
+      const pass = document.getElementById('login-password').value;
+      let user = state.users.find(u => u.id.toLowerCase() === id.toLowerCase() && u.role === role) || state.users.find(u => u.role === role);
+      if (user && pass === user.password) {
+        state.currentUser = user;
+        addLog(user.role === 'Member Biasa' ? 'member' : 'leader', `Login sebagai ${user.role}`, 'Login');
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-screen').classList.remove('hidden');
+        state.activeTab = 'dashboard';
+        setupShell();
+        renderPage();
+        showToast(`Halo Aiko! Selamat datang, ${user.name}!`);
+      } else {
+        showToast('Password demo: 123456', 'error');
+      }
+    });
+
+    function logout() {
+      state.currentUser = null;
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function getMenuItems(user) {
+      const r = user.role;
+      const pendingPerm = state.permissions.filter(p => p.status === 'Menunggu Persetujuan').length;
+      if (r === 'Member Biasa') return [
+        { id: 'dashboard', label: 'Dashboard', icon: 'layout-grid' },
+        { id: 'sop', label: 'SOP & Panduan', icon: 'book-open' },
+        { id: 'pengumuman', label: 'Pengumuman & Info', icon: 'megaphone' },
+        { id: 'logbook', label: 'Logbook Absensi', icon: 'clock' },
+        { id: 'pengajuan', label: 'Pengajuan Izin/Cuti', icon: 'file-check-2' },
+        { id: 'onboarding', label: 'Onboarding Mission', icon: 'flag' },
+        { id: 'kpi', label: 'KPI & Apresiasi Vault', icon: 'award' },
+        { id: 'profil', label: 'Profil Saya', icon: 'user' }
+      ];
+      if (r === 'Member Leader') return [
+        { id: 'dashboard', label: 'Dashboard', icon: 'layout-grid' },
+        { id: 'tim-divisi', label: 'Profil Member Divisi', icon: 'users' },
+        { id: 'sop', label: 'SOP & Panduan', icon: 'book-open' },
+        { id: 'pengumuman', label: 'Pengumuman & Info', icon: 'megaphone' },
+        { id: 'logbook', label: 'Logbook Absensi', icon: 'clock' },
+        { id: 'pengajuan', label: 'Pengajuan Izin/Cuti', icon: 'file-check-2' },
+        { id: 'onboarding', label: 'Onboarding Mission', icon: 'flag' },
+        { id: 'kpi', label: 'KPI & Apresiasi Vault', icon: 'award' },
+        { id: 'project', label: 'Project Planner', icon: 'kanban-square' },
+        { id: 'profil', label: 'Profil Saya', icon: 'user' }
+      ];
+      if (r === 'Admin HCS') return [
+        { id: 'dashboard', label: 'Dashboard', icon: 'layout-grid' },
+        { id: 'sop', label: 'SOP & Panduan', icon: 'book-open' },
+        { id: 'pengumuman', label: 'Announcement Center', icon: 'megaphone' },
+        { id: 'pengajuan', label: 'Persetujuan Pengajuan', icon: 'check-circle', badge: pendingPerm },
+        { id: 'kalender', label: 'Kalender & Statistik', icon: 'calendar-days' },
+        { id: 'staff', label: 'Database & Akun', icon: 'users' },
+        { id: 'onboarding', label: 'Onboarding Mission', icon: 'flag' },
+        { id: 'kpi', label: 'KPI & Apresiasi Vault', icon: 'award' },
+        { id: 'activity', label: 'Log Activity Sistem', icon: 'activity' },
+        { id: 'logbook', label: 'Logbook Saya', icon: 'clock' },
+        { id: 'profil', label: 'Profil Saya', icon: 'user' }
+      ];
+      return [
+        { id: 'dashboard', label: 'Project Monitoring', icon: 'layout-grid' },
+        { id: 'project', label: 'Detail Proyek', icon: 'kanban-square' },
+        { id: 'pengajuan', label: 'Cuti / Izin / Resign', icon: 'file-check-2' },
+        { id: 'staff', label: 'Database & Akun', icon: 'users' },
+        { id: 'kpi', label: 'KPI & Apresiasi Vault', icon: 'award' },
+        { id: 'sop', label: 'SOP & Panduan HI', icon: 'book-open' },
+        { id: 'profil', label: 'Profil Saya', icon: 'user' }
+      ];
+    }
+
+    function setupShell() {
+      const u = state.currentUser;
+      document.getElementById('sidebar-logo').innerHTML = HI_LOGO_SVG;
+      document.getElementById('sidebar-user-name').textContent = u.name;
+      document.getElementById('sidebar-user-div').textContent = u.division;
+      document.getElementById('sidebar-avatar').textContent = u.avatar;
+      document.getElementById('header-avatar').textContent = u.avatar;
+      document.getElementById('header-user-name').textContent = u.name;
+      document.getElementById('header-user-role').textContent = u.role;
+      document.getElementById('header-role-pill').textContent = u.role;
+      renderSidebarNav();
+    }
+
+    function renderSidebarNav() {
+      const items = getMenuItems(state.currentUser);
+      document.getElementById('sidebar-nav').innerHTML = items.map(item => `
+        <button onclick="navigate('${item.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition ${state.activeTab === item.id ? 'sidebar-item-active' : 'text-slate-300 hover:bg-white/10 hover:text-white'}">
+          <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate flex-1 text-left">${item.label}</span>
+          ${item.badge ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-[#F58220] text-white">${item.badge}</span>` : ''}
+        </button>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function navigate(tab) {
+      state.activeTab = tab; toggleSidebar(false); renderSidebarNav(); renderPage();
+    }
+
+    function showNotifications() {
+      openModal(`
+        <div class="flex items-center justify-between mb-4"><h3 class="text-base font-bold text-[#0B2545]">Notifikasi Terbaru</h3><button onclick="closeModal()"><i data-lucide="x" class="w-5 h-5 text-slate-400"></i></button></div>
+        <div class="space-y-2.5">${state.activityLogs.slice(0,5).map(l => `<div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs"><div class="font-bold text-slate-800">${l.actor} <span class="font-normal text-slate-400">(${l.role})</span></div><div class="text-slate-600">${l.detail}</div><div class="text-[10px] text-slate-400 mt-1">${l.time}</div></div>`).join('')}</div>
+      `, 'max-w-md');
+    }
+
+    function renderPage() {
+      const container = document.getElementById('main-content');
+      const cur = getMenuItems(state.currentUser).find(i => i.id === state.activeTab);
+      document.getElementById('header-breadcrumb').textContent = cur ? cur.label : 'Dashboard';
+      const map = {
+        dashboard: renderDashboard, sop: renderSOP, pengumuman: renderPengumuman,
+        logbook: renderLogbook, pengajuan: renderPengajuan, onboarding: renderOnboarding,
+        kpi: renderKPI, profil: renderProfil, staff: renderStaffManagement,
+        kalender: renderKalenderHCS, activity: renderActivityLogs, 'tim-divisi': renderTeamDivisi, project: renderProjects
+      };
+      container.innerHTML = (map[state.activeTab] || renderDashboard)();
+      lucide.createIcons();
+    }
+
+    function statCard(title, value, sub, icon, color) {
+      const bg = { blue: 'bg-blue-50 text-blue-600', amber: 'bg-amber-50 text-amber-600', indigo: 'bg-indigo-50 text-indigo-600', emerald: 'bg-emerald-50 text-emerald-600' };
+      return `<div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex items-start justify-between gap-3"><div><p class="text-[11px] font-medium text-slate-400">${title}</p><p class="text-2xl font-extrabold text-[#0B2545] mt-1">${value}</p><p class="text-[10px] text-slate-400 mt-1">${sub}</p></div><div class="w-10 h-10 rounded-xl ${bg[color] || bg.blue} flex items-center justify-center shrink-0"><i data-lucide="${icon}" class="w-5 h-5"></i></div></div>`;
+    }
+
+    // ---------- 1. DASHBOARD ----------
+    function renderDashboard() {
+      const u = state.currentUser;
+      const pending = state.permissions.filter(p => p.status === 'Menunggu Persetujuan').length;
+      if (u.role === 'CEO') return `
+        <div class="space-y-6">
+          <div class="bg-gradient-to-r from-[#0B2545] to-[#133B6B] rounded-2xl p-6 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div><h2 class="text-xl font-bold">Executive Project Monitoring</h2><p class="text-xs text-blue-100/80 mt-1">Pantau progres proyek, pengajuan izin/cuti/resign, serta KPI tim House Ilmu Indonesia.</p></div>
+            <button onclick="navigate('project')" class="px-4 py-2.5 bg-[#F58220] hover:bg-[#E06D10] rounded-xl text-xs font-semibold">Lihat Detail Proyek</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            ${statCard('Proyek Berjalan', state.projects.length, 'Target Q4 2026', 'kanban-square', 'blue')}
+            ${statCard('Total Staff Aktif', state.users.length, 'Aktif di sistem', 'users', 'indigo')}
+            ${statCard('Menunggu Izin/Cuti', pending, 'Perlu tinjauan', 'file-text', 'amber')}
+            ${statCard('KPI Vault', state.kpiVault.length, 'Laporan tersimpan', 'award', 'emerald')}
+          </div>
+          ${renderProjects()}
+        </div>`;
+
+      const myHours = state.logbooks.filter(l => l.userId === u.id).reduce((s, l) => s + l.hours, 0);
+      return `
+        <div class="space-y-6">
+          <div class="bg-gradient-to-r from-[#0B2545] to-[#133B6B] rounded-2xl p-6 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div><h2 class="text-xl font-bold">Halo Aiko! Selamat datang, ${u.name}!</h2><p class="text-xs text-blue-100/80 mt-1">${u.title || u.role} &bull; Divisi ${u.division}</p></div>
+            <button onclick="navigate('kpi')" class="px-4 py-2.5 bg-[#F58220] hover:bg-[#E06D10] rounded-xl text-xs font-semibold shrink-0">Buka KPI Vault</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            ${statCard('Total Staff Aktif', state.users.length, 'House Ilmu Indonesia', 'users', 'blue')}
+            ${statCard('Jam Logbook Saya', `${myHours.toFixed(1)} Jam`, 'Minggu berjalan', 'clock', 'indigo')}
+            ${statCard('Menunggu Persetujuan', pending, 'Pengajuan aktif', 'file-text', 'amber')}
+            ${statCard('Sertifikat Apresiasi', state.certificates.length, 'Tersedia di Vault', 'award', 'emerald')}
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3"><h3 class="text-sm font-bold text-[#0B2545]">Pengumuman Berjalan</h3><button onclick="navigate('pengumuman')" class="text-xs font-semibold text-blue-600 hover:underline">Lihat semua</button></div>
+              <div class="space-y-2.5">
+                ${state.announcements.filter(a => a.endDate >= TODAY).map(a => `
+                  <button onclick="openAnnouncementModal(${a.id})" class="w-full text-left p-3.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-100 transition">
+                    <div class="text-xs font-bold text-[#0B2545]">${a.title}</div>
+                    <div class="text-[11px] text-slate-500 mt-1 line-clamp-1">${a.content}</div>
+                    <div class="text-[10px] text-[#F58220] font-semibold mt-1.5">Sampai Hari H: ${a.endDate}</div>
+                  </button>`).join('')}
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3"><h3 class="text-sm font-bold text-[#0B2545]">Akses Cepat</h3></div>
+              <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <button onclick="navigate('sop')" class="p-3.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-100 font-semibold text-slate-700 flex items-center gap-2"><i data-lucide="book-open" class="w-4 h-4 text-blue-600"></i> SOP Divisi</button>
+                <button onclick="navigate('logbook')" class="p-3.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-100 font-semibold text-slate-700 flex items-center gap-2"><i data-lucide="clock" class="w-4 h-4 text-blue-600"></i> Isi Logbook</button>
+                <button onclick="navigate('onboarding')" class="p-3.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-100 font-semibold text-slate-700 flex items-center gap-2"><i data-lucide="flag" class="w-4 h-4 text-blue-600"></i> Misi Onboarding</button>
+                <button onclick="navigate('kpi')" class="p-3.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-100 font-semibold text-slate-700 flex items-center gap-2"><i data-lucide="award" class="w-4 h-4 text-orange-500"></i> KPI &amp; Badge</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // ---------- 2. SOP & PANDUAN (CATEGORIZED) ----------
+    function renderSOP() {
+      const canEdit = ['Admin HCS', 'CEO'].includes(state.currentUser.role);
+      const q = state.sopSearch.toLowerCase();
+      const filtered = state.sops.filter(s => {
+        const matchCat = state.sopFilter === 'Semua' || s.category === state.sopFilter;
+        const matchQ = !q || s.title.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || s.category.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div><h2 class="text-lg font-bold text-[#0B2545]">SOP &amp; Buku Panduan</h2><p class="text-xs text-slate-500">Pilih kategori divisi untuk menemukan panduan kerja dengan cepat.</p></div>
+            ${canEdit ? `<button onclick="openSOPModal()" class="px-4 py-2.5 bg-[#0B2545] hover:bg-[#133B6B] text-white rounded-xl text-xs font-semibold flex items-center gap-2 self-start"><i data-lucide="plus" class="w-4 h-4"></i> Tambah SOP</button>` : ''}
+          </div>
+
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-1.5">
+              ${SOP_CATEGORIES.map(c => `
+                <button onclick="state.sopFilter='${c}'; renderPage()" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition ${state.sopFilter === c ? 'bg-[#0B2545] text-white border-[#0B2545]' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${c}</button>
+              `).join('')}
+            </div>
+            <div class="relative w-full md:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input value="${state.sopSearch}" oninput="state.sopSearch=this.value; renderPage()" placeholder="Cari judul SOP..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"/>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${filtered.length ? filtered.map(s => `
+              <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-3">
+                    <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">${s.category}</span>
+                    <span class="text-[10px] font-semibold text-slate-400">${s.version}</span>
+                  </div>
+                  <h3 class="text-sm font-bold text-[#0B2545]">${s.title}</h3>
+                  <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">${s.desc}</p>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <span class="text-[10px] text-slate-400">Oleh ${s.updatedBy}</span>
+                  <div class="flex items-center gap-2">
+                    <button onclick="showToast('Mengunduh ${s.title}.pdf')" class="text-xs font-semibold text-blue-600 hover:underline">Unduh</button>
+                    ${canEdit ? `<button onclick="openSOPModal(${s.id})" class="text-slate-400 hover:text-blue-600"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button><button onclick="deleteSOP(${s.id})" class="text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                  </div>
+                </div>
+              </div>
+            `).join('') : `<div class="col-span-3 bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">Tidak ada SOP pada kategori ini.</div>`}
+          </div>
+        </div>`;
+    }
+
+    function openSOPModal(editId = null) {
+      const s = editId ? state.sops.find(x => x.id === editId) : null;
+      openModal(`
+        <h3 class="text-base font-bold text-[#0B2545] mb-4">${s ? 'Edit' : 'Tambah'} SOP / Buku Panduan</h3>
+        <form onsubmit="submitSOP(event, ${editId || 'null'})" class="space-y-3 text-xs">
+          <div><label class="font-semibold text-slate-700">Judul Dokumen</label><input id="sop-title" required value="${s ? s.title : ''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="font-semibold text-slate-700">Kategori / Divisi</label>
+              <select id="sop-cat" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-white">
+                ${SOP_CATEGORIES.filter(c => c !== 'Semua').map(c => `<option ${s && s.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="font-semibold text-slate-700">Versi</label><input id="sop-ver" required value="${s ? s.version : 'v1.0'}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+          </div>
+          <div><label class="font-semibold text-slate-700">Deskripsi</label><textarea id="sop-desc" required rows="3" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200">${s ? s.desc : ''}</textarea></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#0B2545] text-white font-semibold">Simpan SOP</button>
+          </div>
+        </form>`, 'max-w-lg');
+    }
+
+    function submitSOP(e, editId) {
+      e.preventDefault();
+      const data = { title: document.getElementById('sop-title').value, category: document.getElementById('sop-cat').value, version: document.getElementById('sop-ver').value, desc: document.getElementById('sop-desc').value, updatedBy: state.currentUser.name, date: TODAY };
+      if (editId) { Object.assign(state.sops.find(x => x.id === editId), data); showToast('SOP diperbarui!'); }
+      else { state.sops.unshift({ id: Date.now(), ...data }); showToast('SOP ditambahkan!'); }
+      closeModal(); renderPage();
+    }
+
+    function deleteSOP(id) { state.sops = state.sops.filter(s => s.id !== id); renderPage(); showToast('SOP dihapus.'); }
+
+    // ---------- 3. ANNOUNCEMENT (ACTIVE VS COMPLETED + DETAIL MODAL) ----------
+    function renderPengumuman() {
+      const canPost = state.currentUser.role === 'Admin HCS' || (state.currentUser.role === 'Member Leader' && Boolean(state.currentUser.permissions && state.currentUser.permissions.annCrud));
+      const list = state.announcements.filter(a => state.annFilter === 'aktif' ? a.endDate >= TODAY : a.endDate < TODAY);
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div><h2 class="text-lg font-bold text-[#0B2545]">Announcement &amp; Information Center</h2><p class="text-xs text-slate-500">Klik kartu pengumuman untuk melihat detail, poster, link form &amp; link meeting.</p></div>
+            ${canPost ? `<button onclick="openAnnFormModal()" class="px-4 py-2.5 bg-[#0B2545] text-white rounded-xl text-xs font-semibold flex items-center gap-2 self-start"><i data-lucide="plus" class="w-4 h-4"></i> Buat Pengumuman</button>` : ''}
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="state.annFilter='aktif'; renderPage()" class="px-4 py-2 rounded-xl text-xs font-semibold transition ${state.annFilter === 'aktif' ? 'bg-[#0B2545] text-white' : 'bg-white text-slate-600 border border-slate-200'}">Pengumuman Aktif (Berjalan)</button>
+            <button onclick="state.annFilter='selesai'; renderPage()" class="px-4 py-2 rounded-xl text-xs font-semibold transition ${state.annFilter === 'selesai' ? 'bg-[#0B2545] text-white' : 'bg-white text-slate-600 border border-slate-200'}">Pengumuman Selesai / Lama</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${list.length ? list.map(a => `
+              <div onclick="openAnnouncementModal(${a.id})" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden cursor-pointer hover:shadow-md hover:border-blue-300 transition flex flex-col">
+                <div class="h-32 bg-gradient-to-br ${state.annFilter === 'aktif' ? 'from-[#0B2545] to-[#133B6B]' : 'from-slate-500 to-slate-700'} p-4 flex flex-col justify-between text-white relative overflow-hidden">
+                  <span class="self-start px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur text-[10px] font-bold">${a.category}</span>
+                  <div class="font-bold text-sm line-clamp-2">${a.title}</div>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between">
+                  <p class="text-xs text-slate-500 line-clamp-2">${a.content}</p>
+                  <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
+                    <span>${a.startDate} s/d <strong>${a.endDate}</strong></span>
+                    <span class="text-blue-600 font-bold">Buka Detail &rarr;</span>
+                  </div>
+                </div>
+              </div>`).join('') : `<div class="col-span-3 bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">Belum ada pengumuman di kategori ini.</div>`}
+          </div>
+        </div>`;
+    }
+
+    function openAnnouncementModal(id) {
+      const a = state.announcements.find(x => x.id === id);
+      if (!a) return;
+      const canDel = state.currentUser.role === 'Admin HCS';
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">${a.category}</span>
+          <button onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        ${a.poster ? `<img src="${a.poster}" alt="Poster" class="w-full h-56 object-cover rounded-xl mb-4 border border-slate-200"/>` : `
+          <div class="w-full h-44 rounded-xl mb-4 bg-gradient-to-br from-[#0B2545] via-[#133B6B] to-[#F58220]/80 flex flex-col items-center justify-center text-white text-center p-5">
+            <div class="w-12 h-12 mb-2">${HI_LOGO_SVG}</div>
+            <div class="text-base font-extrabold">${a.title}</div>
+            <div class="text-xs text-blue-100 mt-1">${a.startDate} &mdash; ${a.endDate}</div>
+          </div>`}
+        <h3 class="text-lg font-extrabold text-[#0B2545]">${a.title}</h3>
+        <p class="text-[11px] text-slate-400 mt-1">Oleh ${a.author} (${a.role}) &bull; Periode: ${a.startDate} s/d Hari H (${a.endDate})</p>
+        <p class="text-xs text-slate-600 leading-relaxed mt-3 whitespace-pre-line">${a.content}</p>
+        <div class="flex flex-wrap gap-2.5 mt-5 pt-4 border-t border-slate-100">
+          ${a.formLink ? `<a href="${a.formLink}" target="_blank" class="px-4 py-2.5 rounded-xl bg-[#F58220] hover:bg-[#E06D10] text-white text-xs font-semibold flex items-center gap-2"><i data-lucide="external-link" class="w-4 h-4"></i> Buka Link Form</a>` : ''}
+          ${a.meetingLink ? `<a href="${a.meetingLink}" target="_blank" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2"><i data-lucide="video" class="w-4 h-4"></i> Join Link Meeting</a>` : ''}
+          ${canDel ? `<button onclick="deleteAnn(${a.id}); closeModal()" class="ml-auto px-3 py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold flex items-center gap-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus</button>` : ''}
+        </div>`, 'max-w-xl');
+    }
+
+    function openAnnFormModal() {
+      openModal(`
+        <h3 class="text-base font-bold text-[#0B2545] mb-4">Buat Pengumuman Baru</h3>
+        <form onsubmit="submitAnn(event)" class="space-y-3 text-xs">
+          <div><label class="font-semibold text-slate-700">Judul</label><input id="ann-title" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="font-semibold text-slate-700">Tanggal Mulai</label><input type="date" id="ann-start" value="${TODAY}" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+            <div><label class="font-semibold text-slate-700">Tanggal Selesai (Hari H)</label><input type="date" id="ann-end" value="2026-12-30" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="font-semibold text-slate-700">Link Form (opsional)</label><input id="ann-form" placeholder="https://forms.gle/..." class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+            <div><label class="font-semibold text-slate-700">Link Meeting (opsional)</label><input id="ann-meet" placeholder="https://zoom.us/..." class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+          </div>
+          <div><label class="font-semibold text-slate-700">URL Poster (opsional)</label><input id="ann-poster" placeholder="https://..." class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+          <div><label class="font-semibold text-slate-700">Isi Pengumuman</label><textarea id="ann-body" required rows="3" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"></textarea></div>
+          <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#0B2545] text-white font-semibold">Publikasikan</button></div>
+        </form>`, 'max-w-lg');
+    }
+
+    function submitAnn(e) {
+      e.preventDefault();
+      state.announcements.unshift({
+        id: Date.now(), title: document.getElementById('ann-title').value, category: 'Info Resmi',
+        author: state.currentUser.name, role: state.currentUser.role,
+        startDate: document.getElementById('ann-start').value, endDate: document.getElementById('ann-end').value,
+        formLink: document.getElementById('ann-form').value, meetingLink: document.getElementById('ann-meet').value,
+        poster: document.getElementById('ann-poster').value, content: document.getElementById('ann-body').value
+      });
+      closeModal(); renderPage(); showToast('Pengumuman berhasil dipublikasikan!');
+    }
+    function deleteAnn(id) { state.announcements = state.announcements.filter(a => a.id !== id); renderPage(); showToast('Pengumuman dihapus.'); }
+
+    // ---------- 4. ONBOARDING MISSION (MEMBER 2 SECTIONS / ADMIN HCS 3 SECTIONS) ----------
+    function renderOnboarding() {
+      if (state.currentUser.role === 'Admin HCS') return renderOnboardingAdmin();
+      const u = state.currentUser;
+      const sel = state.missionDefs.find(m => m.id === state.selectedMissionId) || state.missionDefs[0];
+      const sub = sel ? state.missionSubs.find(s => s.missionId === sel.id && s.userId === u.id) : null;
+
+      return `
+        <div class="space-y-6">
+          <div><h2 class="text-lg font-bold text-[#0B2545]">Onboarding Mission</h2><p class="text-xs text-slate-500">Pilih misi di bawah untuk melihat instruksi detail lalu kumpulkan tugasmu.</p></div>
+
+          <!-- SECTION 1: DETAIL MISI -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="space-y-2.5">
+              ${state.missionDefs.map(m => {
+                const ms = state.missionSubs.find(s => s.missionId === m.id && s.userId === u.id);
+                return `
+                  <button onclick="state.selectedMissionId=${m.id}; renderPage()" class="w-full text-left p-4 rounded-2xl border transition ${sel && sel.id === m.id ? 'bg-[#0B2545] text-white border-[#0B2545] shadow-md' : 'bg-white text-slate-800 border-slate-200 hover:border-blue-300'}">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="text-[10px] font-bold ${sel && sel.id === m.id ? 'text-orange-300' : 'text-slate-400'}">Deadline: ${m.deadline}</span>
+                      ${ms ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 font-bold ${sel && sel.id === m.id ? '!bg-white/20 !text-white' : ''}">${ms.status}</span>` : ''}
+                    </div>
+                    <div class="text-xs font-bold">${m.title}</div>
+                  </button>`;
+              }).join('')}
+            </div>
+
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+              <div class="flex items-start justify-between gap-3 mb-3">
+                <div><span class="text-[10px] font-bold uppercase tracking-wider text-[#F58220]">Section 1 &bull; Detail Misi</span><h3 class="text-base font-extrabold text-[#0B2545] mt-1">${sel ? sel.title : '-'}</h3></div>
+                ${statusBadge(sub ? sub.status : 'Belum Mengumpulkan')}
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-100">${sel ? sel.requirements : ''}</p>
+              <div class="text-[11px] text-slate-400 mt-3 flex items-center gap-2"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> Batas Pengumpulan: <strong>${sel ? sel.deadline : '-'}</strong></div>
+            </div>
+          </div>
+
+          <!-- SECTION 2: UPLOAD / KUMPULKAN TUGAS -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Section 2 &bull; Upload / Kumpulkan Tugas Misi</span>
+            <h3 class="text-sm font-bold text-[#0B2545] mt-1 mb-4">Pengumpulan untuk: ${sel ? sel.title : ''}</h3>
+            <form onsubmit="submitMissionTask(event, ${sel ? sel.id : 1})" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div><label class="font-semibold text-slate-700">Upload File Tugas</label><input type="file" id="ms-file" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50"/></div>
+              <div><label class="font-semibold text-slate-700">Link Drive / Bukti Tugas</label><input id="ms-link" value="${sub ? sub.link : ''}" placeholder="https://drive.google.com/..." class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+              <div class="md:col-span-2"><label class="font-semibold text-slate-700">Catatan Pengumpulan</label><textarea id="ms-notes" rows="2" placeholder="Tuliskan catatan singkat untuk tim HC..." class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200">${sub ? sub.notes : ''}</textarea></div>
+              <div class="md:col-span-2 flex items-center justify-between">
+                <span class="text-[11px] text-slate-400">${sub ? `Terakhir dikumpulkan: ${sub.fileName}` : 'Belum ada file dikirim.'}</span>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#0B2545] hover:bg-[#133B6B] text-white font-semibold">Kumpulkan Tugas</button>
+              </div>
+            </form>
+          </div>
+        </div>`;
+    }
+
+    function submitMissionTask(e, missionId) {
+      e.preventDefault();
+      const fileEl = document.getElementById('ms-file');
+      const fileName = fileEl.files[0] ? fileEl.files[0].name : 'Tugas_Onboarding.pdf';
+      const link = document.getElementById('ms-link').value;
+      const notes = document.getElementById('ms-notes').value;
+      const existing = state.missionSubs.find(s => s.missionId === missionId && s.userId === state.currentUser.id);
+      if (existing) { Object.assign(existing, { fileName, link, notes, status: 'Menunggu Verifikasi' }); }
+      else { state.missionSubs.push({ missionId, userId: state.currentUser.id, fileName, link, notes, status: 'Menunggu Verifikasi' }); }
+      addLog('member', `Mengumpulkan tugas onboarding misi #${missionId}`);
+      renderPage(); showToast('Tugas berhasil dikumpulkan & menunggu verifikasi HC!');
+    }
+
+    // ADMIN HCS: 3 SECTIONS ONBOARDING
+    function renderOnboardingAdmin() {
+      const selUser = state.users.find(u => u.id === state.selectedStaffOnboardingId) || state.users[2];
+      return `
+        <div class="space-y-6">
+          <!-- SECTION 1: KELOLA MISI (CRUD) -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div><span class="text-[10px] font-bold uppercase tracking-wider text-[#F58220]">Section 1</span><h3 class="text-sm font-bold text-[#0B2545]">Kelola Daftar Misi Onboarding (CRUD)</h3></div>
+              <button onclick="openMissionDefModal()" class="px-3.5 py-2 bg-[#0B2545] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 self-start"><i data-lucide="plus" class="w-4 h-4"></i> Tambah Misi</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              ${state.missionDefs.map(m => `
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                  <div>
+                    <div class="text-xs font-bold text-[#0B2545]">${m.title}</div>
+                    <div class="text-[11px] text-slate-500 mt-1 line-clamp-2">${m.requirements}</div>
+                    <div class="text-[10px] text-slate-400 mt-2">Deadline: ${m.deadline}</div>
+                  </div>
+                  <div class="flex justify-end gap-2 mt-3 pt-2 border-t border-slate-200/60">
+                    <button onclick="openMissionDefModal(${m.id})" class="text-[11px] font-semibold text-blue-600 hover:underline">Edit</button>
+                    <button onclick="deleteMissionDef(${m.id})" class="text-[11px] font-semibold text-rose-600 hover:underline">Hapus</button>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>
+
+          <!-- SECTION 2: PROGRESS & PENGUMPULAN PER NAMA -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+            <div class="mb-4"><span class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Section 2</span><h3 class="text-sm font-bold text-[#0B2545]">Daftar Nama &amp; Progress Pengumpulan Misi</h3></div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              <div class="space-y-2">
+                ${state.users.filter(u => u.role !== 'CEO').map(u => `
+                  <button onclick="state.selectedStaffOnboardingId='${u.id}'; renderPage()" class="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between transition ${selUser.id === u.id ? 'bg-[#0B2545] text-white border-[#0B2545]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-blue-50'}">
+                    <span>${u.name}</span><span class="text-[10px] opacity-75">${u.division}</span>
+                  </button>`).join('')}
+              </div>
+              <div class="lg:col-span-2 space-y-3">
+                <div class="text-xs font-bold text-[#0B2545] mb-1">Progress Misi: ${selUser.name} (${selUser.id})</div>
+                ${state.missionDefs.map(m => {
+                  const sub = state.missionSubs.find(s => s.missionId === m.id && s.userId === selUser.id);
+                  return `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div class="text-xs">
+                        <div class="font-bold text-slate-800">${m.title}</div>
+                        ${sub ? `<div class="text-[11px] text-slate-500 mt-0.5">File: <strong>${sub.fileName}</strong> ${sub.link ? `&bull; <a href="${sub.link}" target="_blank" class="text-blue-600 underline">Buka Link</a>` : ''}</div><div class="text-[10px] text-slate-400">Catatan: ${sub.notes}</div>` : `<div class="text-[11px] text-slate-400 mt-0.5">Belum ada tugas dikumpulkan.</div>`}
+                      </div>
+                      <div class="flex items-center gap-2 shrink-0">
+                        ${statusBadge(sub ? sub.status : 'Belum Mengumpulkan')}
+                        ${sub ? `<button onclick="toggleMissionPass(${m.id}, '${selUser.id}', 'Lulus')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">Lulus</button><button onclick="toggleMissionPass(${m.id}, '${selUser.id}', 'Belum Lulus')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-[10px] font-bold">Belum</button>` : ''}
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 3: REKAP PERSENTASE PER MISI -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+            <div class="mb-4"><span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Section 3</span><h3 class="text-sm font-bold text-[#0B2545]">Rekap &amp; Persentase Pengumpulan per Misi</h3></div>
+            <div class="space-y-4">
+              ${state.missionDefs.map(m => {
+                const members = state.users.filter(u => u.role !== 'CEO');
+                const submittedUsers = members.filter(u => state.missionSubs.some(s => s.missionId === m.id && s.userId === u.id));
+                const notSubmittedUsers = members.filter(u => !state.missionSubs.some(s => s.missionId === m.id && s.userId === u.id));
+                const pct = Math.round((submittedUsers.length / members.length) * 100);
+                return `
+                  <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+                    <div class="flex items-center justify-between text-xs mb-2">
+                      <span class="font-bold text-[#0B2545]">${m.title}</span>
+                      <span class="font-extrabold text-blue-700">${pct}% Selesai (${submittedUsers.length}/${members.length})</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden mb-3"><div class="h-full bg-blue-600 rounded-full" style="width:${pct}%"></div></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
+                      <div><span class="font-bold text-emerald-700">Sudah Mengumpulkan:</span> <span class="text-slate-600">${submittedUsers.map(x => x.name).join(', ') || '-'}</span></div>
+                      <div><span class="font-bold text-rose-600">Belum Mengumpulkan:</span> <span class="text-slate-600">${notSubmittedUsers.map(x => x.name).join(', ') || '-'}</span></div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function openMissionDefModal(editId = null) {
+      const m = editId ? state.missionDefs.find(x => x.id === editId) : null;
+      openModal(`
+        <h3 class="text-base font-bold text-[#0B2545] mb-4">${m ? 'Edit' : 'Tambah'} Misi Onboarding</h3>
+        <form onsubmit="submitMissionDef(event, ${editId || 'null'})" class="space-y-3 text-xs">
+          <div><label class="font-semibold text-slate-700">Judul Misi</label><input id="md-title" required value="${m ? m.title : ''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+          <div><label class="font-semibold text-slate-700">Deadline</label><input type="date" id="md-date" required value="${m ? m.deadline : '2026-12-30'}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+          <div><label class="font-semibold text-slate-700">Detail Instruksi / Persyaratan</label><textarea id="md-req" required rows="3" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200">${m ? m.requirements : ''}</textarea></div>
+          <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#0B2545] text-white font-semibold">Simpan Misi</button></div>
+        </form>`, 'max-w-lg');
+    }
+
+    function submitMissionDef(e, editId) {
+      e.preventDefault();
+      const d = { title: document.getElementById('md-title').value, deadline: document.getElementById('md-date').value, requirements: document.getElementById('md-req').value };
+      if (editId) Object.assign(state.missionDefs.find(x => x.id === editId), d);
+      else state.missionDefs.push({ id: Date.now(), ...d });
+      closeModal(); renderPage(); showToast('Misi onboarding tersimpan!');
+    }
+    function deleteMissionDef(id) { state.missionDefs = state.missionDefs.filter(m => m.id !== id); renderPage(); showToast('Misi dihapus.'); }
+    function toggleMissionPass(mId, uId, status) {
+      const sub = state.missionSubs.find(s => s.missionId === mId && s.userId === uId);
+      if (sub) { sub.status = status; renderPage(); showToast(`Status diubah menjadi ${status}`); }
+    }
+
+    // ---------- 5. KPI & APRESIASI VAULT (2 SECTIONS + OFFICIAL PDF TEMPLATE) ----------
+    function renderKPI() {
+      return `
+        <div class="space-y-8">
+          <!-- SECTION 1: KPI VAULT BULANAN -->
+          <div class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div><span class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Section 1</span><h2 class="text-lg font-bold text-[#0B2545]">KPI Vault Bulanan</h2><p class="text-xs text-slate-500">Klik kartu untuk membuka Form Penilaian Resmi HI-LEADS dan mengunduh PDF.</p></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${state.kpiVault.map(k => `
+                <button onclick="openKPIReportModal('${k.id}')" class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md hover:border-blue-400 transition text-left flex flex-col justify-between">
+                  <div class="flex items-start justify-between gap-2 w-full">
+                    <div>
+                      <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">${k.bulan} ${k.tahun}</span>
+                      <h3 class="text-sm font-bold text-[#0B2545] mt-2">${k.nama}</h3>
+                      <p class="text-[11px] text-slate-400">${k.jabatan} &bull; ${k.divisi}</p>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-2xl font-extrabold text-[#0B2545]">${k.finalScore.toFixed(2)}</div>
+                      <span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">Grade ${k.finalGrade} (${k.predicate})</span>
+                    </div>
+                  </div>
+                  <div class="mt-4 pt-3 border-t border-slate-100 w-full flex items-center justify-between text-[11px] text-blue-600 font-semibold">
+                    <span>Penilai: ${k.penilai}</span>
+                    <span>Buka PDF &rarr;</span>
+                  </div>
+                </button>`).join('')}
+            </div>
+          </div>
+
+          <!-- SECTION 2: VAULT APRESIASI & SERTIFIKAT (CLOSED CARDS) -->
+          <div class="space-y-4">
+            <div><span class="text-[10px] font-bold uppercase tracking-wider text-[#F58220]">Section 2</span><h2 class="text-lg font-bold text-[#0B2545]">Vault Apresiasi &amp; Sertifikat</h2><p class="text-xs text-slate-500">Kartu tertutup penghargaan kontribusi (MC, Moderator, Best Contributor). Klik untuk membuka detail sertifikat.</p></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${state.certificates.map(c => `
+                <button onclick="openCertModal(${c.id})" class="bg-gradient-to-br from-[#0B2545] to-[#133B6B] text-white rounded-2xl p-5 shadow-md hover:shadow-xl hover:-translate-y-0.5 transition text-left flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-xl bg-[#F58220]/20 border border-[#F58220]/50 flex items-center justify-center shrink-0"><i data-lucide="award" class="w-6 h-6 text-[#F58220]"></i></div>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs font-bold truncate">${c.title}</div>
+                    <div class="text-[11px] text-blue-200 mt-0.5">${c.recipient} &bull; ${c.date}</div>
+                    <div class="text-[10px] text-orange-300 font-semibold mt-1">Klik untuk buka sertifikat &rarr;</div>
+                  </div>
+                </button>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function buildKPIHTML(k) {
+      const rows = k.rows || state.kpiVault[0].rows;
+      return `
+        <div class="text-slate-900 text-[11px] font-sans">
+          <div class="text-center border-b-2 border-[#0B2545] pb-3 mb-4">
+            <h2 class="text-sm sm:text-base font-extrabold text-[#0B2545]">FORM PENILAIAN KEY PERFORMANCE INDICATORS (KPI)</h2>
+            <p class="text-xs font-bold text-[#F58220]">HI-LEADS HOUSE ILMU INDONESIA</p>
+          </div>
+          <div class="grid grid-cols-2 gap-x-6 gap-y-1 mb-4 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div><strong>Nama:</strong> ${k.nama}</div><div><strong>Penilai:</strong> ${k.penilai}</div>
+            <div><strong>Divisi:</strong> ${k.divisi}</div><div><strong>Jabatan Penilai:</strong> ${k.jabatanPenilai}</div>
+            <div><strong>Jabatan:</strong> ${k.jabatan}</div><div><strong>Bulan:</strong> ${k.bulan} ${k.tahun}</div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse border border-slate-300 text-[10px]">
+              <thead class="bg-[#0B2545] text-white">
+                <tr>
+                  <th class="border border-slate-300 p-1.5">No</th>
+                  <th class="border border-slate-300 p-1.5">Area Kinerja Utama</th>
+                  <th class="border border-slate-300 p-1.5 text-left">Key Performance Indicators</th>
+                  <th class="border border-slate-300 p-1.5">Bobot</th>
+                  <th class="border border-slate-300 p-1.5">Target</th>
+                  <th class="border border-slate-300 p-1.5">Realisasi</th>
+                  <th class="border border-slate-300 p-1.5">Skor</th>
+                  <th class="border border-slate-300 p-1.5">Skor Akhir</th>
+                  <th class="border border-slate-300 p-1.5">Total</th>
+                  <th class="border border-slate-300 p-1.5">Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(g => g.items.map((it, idx) => `
+                  <tr class="${idx === 0 ? 'border-t-2 border-slate-400' : ''}">
+                    ${idx === 0 ? `<td rowspan="${g.items.length}" class="border border-slate-300 p-1.5 text-center font-bold">${g.no}</td><td rowspan="${g.items.length}" class="border border-slate-300 p-1.5 font-bold bg-slate-50">${g.area}</td>` : ''}
+                    <td class="border border-slate-300 p-1.5">${it.kpi}</td>
+                    <td class="border border-slate-300 p-1.5 text-center">${it.bobot}</td>
+                    <td class="border border-slate-300 p-1.5 text-center">${it.target}</td>
+                    <td class="border border-slate-300 p-1.5 text-center">${it.realisasi}</td>
+                    <td class="border border-slate-300 p-1.5 text-center">${it.skor}</td>
+                    <td class="border border-slate-300 p-1.5 text-center font-semibold">${it.skorAkhir}</td>
+                    ${idx === 0 ? `<td rowspan="${g.items.length}" class="border border-slate-300 p-1.5 text-center font-extrabold bg-blue-50">${g.total}</td>` : ''}
+                    <td class="border border-slate-300 p-1.5">${it.notes}</td>
+                  </tr>`).join('')).join('')}
+                <tr class="bg-slate-100 font-extrabold">
+                  <td colspan="3" class="border border-slate-300 p-1.5 text-right">TOTAL BOBOT &amp; SCORE</td>
+                  <td class="border border-slate-300 p-1.5 text-center">100</td>
+                  <td colspan="4" class="border border-slate-300 p-1.5"></td>
+                  <td class="border border-slate-300 p-1.5 text-center text-[#0B2545] text-xs">${k.finalScore.toFixed(2)}</td>
+                  <td class="border border-slate-300 p-1.5"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+            <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/70"><strong>Apresiasi Penilai:</strong><p class="mt-1">${k.apresiasi}</p></div>
+            <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/70"><strong>Saran Penilai:</strong><p class="mt-1">${k.saran}</p></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+            <div class="p-2 rounded-xl bg-[#0B2545] text-white"><span class="text-[9px] block opacity-80">FINAL SCORE</span><strong class="text-sm">${k.finalScore.toFixed(2)}</strong></div>
+            <div class="p-2 rounded-xl bg-blue-600 text-white"><span class="text-[9px] block opacity-80">FINAL GRADE</span><strong class="text-sm">${k.finalGrade}</strong></div>
+            <div class="p-2 rounded-xl bg-[#F58220] text-white"><span class="text-[9px] block opacity-80">PREDICATE</span><strong class="text-sm">${k.predicate}</strong></div>
+          </div>
+          <div class="mt-4">
+            <div class="font-bold text-[10px] mb-1">Grading System Reference:</div>
+            <table class="w-full border-collapse border border-slate-300 text-[9px] text-center">
+              <tr class="bg-slate-100 font-bold"><td class="border p-1">Outstanding (E)</td><td class="border p-1">Excellent (A)</td><td class="border p-1">Very Good (B)</td><td class="border p-1">Good (C)</td><td class="border p-1">Fair (D)</td><td class="border p-1">Below Avg (D)</td><td class="border p-1">Failed (F)</td></tr>
+              <tr><td class="border p-1">91 - 100</td><td class="border p-1">81 - 90</td><td class="border p-1">71 - 80</td><td class="border p-1">61 - 70</td><td class="border p-1">51 - 60</td><td class="border p-1">41 - 50</td><td class="border p-1">1 - 40</td></tr>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function openKPIReportModal(id) {
+      const k = state.kpiVault.find(x => x.id === id);
+      if (!k) return;
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-bold text-slate-500">Preview KPI Vault &bull; ${k.bulan} ${k.tahun}</span>
+          <div class="flex items-center gap-2">
+            <button onclick="printKPI('${k.id}')" class="px-3.5 py-1.5 rounded-xl bg-[#0B2545] text-white text-xs font-semibold flex items-center gap-1.5"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Download PDF</button>
+            <button onclick="closeModal()" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+        </div>
+        ${buildKPIHTML(k)}`, 'max-w-4xl');
+    }
+
+    function printKPI(id) {
+      const k = state.kpiVault.find(x => x.id === id);
+      if (!k) return;
+      const pa = document.getElementById('print-area');
+      pa.innerHTML = buildKPIHTML(k);
+      pa.classList.remove('hidden');
+      window.print();
+      pa.classList.add('hidden');
+    }
+
+    function openCertModal(id) {
+      const c = state.certificates.find(x => x.id === id);
+      if (!c) return;
+      openModal(`
+        <div class="flex justify-end mb-2"><button onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+        <div class="border-4 border-[#0B2545] rounded-2xl p-6 text-center bg-gradient-to-b from-white to-slate-50">
+          <div class="w-14 h-14 mx-auto mb-3">${HI_LOGO_SVG}</div>
+          <div class="text-[10px] font-bold uppercase tracking-widest text-[#F58220]">Sertifikat Apresiasi</div>
+          <h3 class="text-lg font-extrabold text-[#0B2545] mt-1">${c.title}</h3>
+          <p class="text-xs text-slate-500 mt-3">Diberikan dengan bangga kepada:</p>
+          <div class="text-xl font-extrabold text-[#133B6B] my-2">${c.recipient}</div>
+          <p class="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">${c.note}</p>
+          <div class="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+            <span>Diterbitkan: ${c.date}</span><span>Oleh: <strong>${c.issuer}</strong></span>
+          </div>
+        </div>
+        <div class="flex justify-center mt-4"><button onclick="showToast('Mengunduh sertifikat ${c.title}.pdf')" class="px-5 py-2.5 rounded-xl bg-[#0B2545] text-white text-xs font-semibold flex items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i> Download Sertifikat</button></div>`, 'max-w-lg');
+    }
+
+    // ---------- 6. ADMIN HCS: KALENDER ABSENSI + STATISTIK BULANAN ----------
+    function renderKalenderHCS() {
+      // Top 10 Paling Aktif
+      const hoursMap = {};
+      state.logbooks.forEach(l => { hoursMap[l.userId] = (hoursMap[l.userId] || 0) + l.hours; });
+      const topList = state.users.map(u => ({ ...u, totalHours: hoursMap[u.id] || 0 })).sort((a, b) => b.totalHours - a.totalHours).slice(0, 10);
+      const maxH = Math.max(...topList.map(x => x.totalHours), 1);
+
+      // Peak Working Hours
+      const buckets = [
+        { label: '08:00 - 11:59 (Pagi)', count: state.logbooks.filter(l => l.start >= '08:00' && l.start < '12:00').length },
+        { label: '12:00 - 16:59 (Siang)', count: state.logbooks.filter(l => l.start >= '12:00' && l.start < '17:00').length },
+        { label: '17:00 - 22:00 (Malam)', count: state.logbooks.filter(l => l.start >= '17:00').length }
+      ];
+      const maxB = Math.max(...buckets.map(b => b.count), 1);
+
+      return `
+        <div class="space-y-6">
+          <div>
+            <h2 class="text-lg font-bold text-[#0B2545]">Kalender Absensi &amp; Statistik Bulanan</h2>
+            <p class="text-xs text-slate-500">Klik tanggal mana saja untuk melihat daftar nama pengisi logbook, edit entri, atau unduh laporan logbook bulanan.</p>
+          </div>
+
+          <!-- KALENDER INTERAKTIF -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-[#0B2545]">Desember 2026</h3>
+              <span class="text-[11px] text-slate-400">Klik tanggal untuk detail staff</span>
+            </div>
+            <div class="grid grid-cols-7 gap-2 text-center text-xs">
+              ${['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(d => `<div class="font-bold text-slate-400 py-1">${d}</div>`).join('')}
+              ${Array.from({length: 31}, (_, i) => {
+                const day = String(i + 1).padStart(2, '0');
+                const dateStr = `2026-12-${day}`;
+                const isHol = state.calendarHolidays.includes(dateStr);
+                const logCount = state.logbooks.filter(l => l.date === dateStr).length;
+                return `
+                  <button onclick="openDateLogModal('${dateStr}')" class="p-2.5 sm:p-3 rounded-xl border text-xs font-semibold transition flex flex-col items-center justify-center ${isHol ? 'bg-rose-500 text-white border-rose-600' : logCount ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-50 hover:bg-blue-50 text-slate-700 border-slate-200'}">
+                    <span>${i + 1}</span>
+                    <span class="text-[9px] font-normal mt-0.5">${isHol ? 'Libur' : logCount ? `${logCount} absen` : '-'}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- SECTION STATISTIK BULANAN -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+              <h3 class="text-sm font-bold text-[#0B2545] mb-3">Top 10 Paling Aktif (Working Hours)</h3>
+              <div class="space-y-3">
+                ${topList.map((u, i) => `
+                  <div>
+                    <div class="flex justify-between text-xs mb-1"><span class="font-semibold text-slate-700">${i+1}. ${u.name} <span class="text-[10px] text-slate-400">(${u.division})</span></span><span class="font-bold text-[#0B2545]">${u.totalHours.toFixed(1)} jam</span></div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-blue-600 rounded-full" style="width:${(u.totalHours/maxH)*100}%"></div></div>
+                  </div>`).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-6">
+              <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+                <h3 class="text-sm font-bold text-[#0B2545] mb-3">Jam Paling Aktif (Peak Working Hours)</h3>
+                <div class="space-y-3">
+                  ${buckets.map(b => `
+                    <div>
+                      <div class="flex justify-between text-xs mb-1"><span class="font-medium text-slate-600">${b.label}</span><span class="font-bold text-[#F58220]">${b.count} sesi</span></div>
+                      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-[#F58220] rounded-full" style="width:${(b.count/maxB)*100}%"></div></div>
+                    </div>`).join('')}
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+                <h3 class="text-sm font-bold text-[#0B2545] mb-3">Rekap Cuti, Izin &amp; Sakit Bulan Ini</h3>
+                <div class="space-y-2 text-xs">
+                  ${state.permissions.map(p => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                      <div><span class="font-bold text-slate-800">${p.name}</span> &bull; <span class="text-slate-500">${p.type} (${p.date})</span></div>
+                      ${statusBadge(p.status)}
+                    </div>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function openDateLogModal(dateStr) {
+      const logs = state.logbooks.filter(l => l.date === dateStr);
+      const isHol = state.calendarHolidays.includes(dateStr);
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <div><h3 class="text-base font-bold text-[#0B2545]">Detail Absensi: ${dateStr}</h3><p class="text-[11px] text-slate-400">Klik nama staff untuk melihat &amp; mengunduh rekap logbook bulanan.</p></div>
+          <button onclick="closeModal()"><i data-lucide="x" class="w-5 h-5 text-slate-400"></i></button>
+        </div>
+        <button onclick="toggleHoliday('${dateStr}')" class="mb-4 px-3.5 py-2 rounded-xl text-xs font-semibold ${isHol ? 'bg-emerald-600 text-white' : 'bg-rose-50 text-rose-700 border border-rose-200'}">${isHol ? 'Buka Kembali Tanggal Ini' : 'Tandai Sebagai Hari Libur / Tutup'}</button>
+        <div class="space-y-2.5">
+          ${logs.length ? logs.map(l => {
+            const u = state.users.find(x => x.id === l.userId);
+            return `
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                <div class="text-xs">
+                  <button onclick="openMonthlyLogbookModal('${l.userId}')" class="font-bold text-blue-700 hover:underline">${u ? u.name : l.userId}</button>
+                  <div class="text-slate-600 mt-0.5">${l.task}</div>
+                  <div class="text-[10px] text-slate-400 mt-1">${l.start} - ${l.end} (${l.hours} jam)</div>
+                </div>
+                <button onclick="openMonthlyLogbookModal('${l.userId}')" class="px-3 py-1.5 rounded-lg bg-[#0B2545] text-white text-[10px] font-semibold shrink-0">Rekap Bulanan</button>
+              </div>`;
+          }).join('') : `<div class="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl">Belum ada absensi logbook pada tanggal ini.</div>`}
+        </div>`, 'max-w-xl');
+    }
+
+    function openMonthlyLogbookModal(userId) {
+      const u = state.users.find(x => x.id === userId);
+      const logs = state.logbooks.filter(l => l.userId === userId);
+      const total = logs.reduce((s, l) => s + l.hours, 0);
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <div><h3 class="text-base font-bold text-[#0B2545]">Logbook Bulanan: ${u.name}</h3><p class="text-[11px] text-slate-400">Periode Desember 2026 &bull; Total: <strong>${total.toFixed(1)} jam</strong></p></div>
+          <button onclick="downloadMonthlyCSV('${userId}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> Download CSV</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-400 uppercase text-[10px]"><tr><th class="p-2.5">Tanggal</th><th class="p-2.5">Jam</th><th class="p-2.5">Durasi</th><th class="p-2.5">Aktivitas</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+              ${logs.map(l => `<tr><td class="p-2.5 font-medium">${l.date}</td><td class="p-2.5">${l.start}-${l.end}</td><td class="p-2.5 font-bold text-blue-700">${l.hours} jam</td><td class="p-2.5">${l.task}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`, 'max-w-2xl');
+    }
+
+    function downloadMonthlyCSV(userId) {
+      const u = state.users.find(x => x.id === userId);
+      const logs = state.logbooks.filter(l => l.userId === userId);
+      const csv = 'Tanggal,Mulai,Selesai,Durasi (Jam),Aktivitas\n' + logs.map(l => `${l.date},${l.start},${l.end},${l.hours},"${l.task}"`).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Logbook_Bulanan_${u.name.replace(/\s+/g,'_')}_Des2026.csv`; a.click();
+      showToast('Laporan logbook bulanan berhasil diunduh!');
+    }
+
+    function toggleHoliday(dateStr) {
+      if (state.calendarHolidays.includes(dateStr)) state.calendarHolidays = state.calendarHolidays.filter(d => d !== dateStr);
+      else state.calendarHolidays.push(dateStr);
+      closeModal(); renderPage(); showToast(`Status tanggal ${dateStr} diperbarui.`);
+    }
+
+    // ---------- OTHER EXISTING PAGES (LOGBOOK, PENGAJUAN, PROFIL, STAFF, ACTIVITY, TEAM, PROJECTS) ----------
+    function renderLogbook() {
+      const u = state.currentUser;
+      const myLogs = state.logbooks.filter(l => l.userId === u.id);
+      const total = myLogs.reduce((s, l) => s + l.hours, 0);
+      return `
+        <div class="space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            ${statCard('Akumulasi Jam', `${total.toFixed(1)} Jam`, 'Minggu berjalan', 'clock', 'blue')}
+            ${statCard('Sisa Jam Wajib', `${Math.max(0, 20-total).toFixed(1)} Jam`, 'Target 20 jam/minggu', 'hourglass', 'amber')}
+            ${statCard('Total Entri', myLogs.length, 'Desember 2026', 'calendar-check', 'emerald')}
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+              <h3 class="text-sm font-bold text-[#0B2545] mb-3">Isi Logbook Harian</h3>
+              <form onsubmit="submitLogbook(event)" class="space-y-3 text-xs">
+                <div><label class="font-semibold text-slate-700">Tanggal</label><input type="date" id="lb-date" value="${TODAY}" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div><label class="font-semibold text-slate-700">Dari Jam</label><input type="time" id="lb-start" value="09:00" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+                  <div><label class="font-semibold text-slate-700">Sampai Jam</label><input type="time" id="lb-end" value="12:00" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+                </div>
+                <div><label class="font-semibold text-slate-700">Aktivitas</label><textarea id="lb-task" rows="3" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"></textarea></div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0B2545] text-white font-semibold">Simpan Logbook</button>
+              </form>
+            </div>
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm overflow-x-auto">
+              <h3 class="text-sm font-bold text-[#0B2545] mb-3">Riwayat Logbook Saya</h3>
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-400 uppercase text-[10px]"><tr><th class="p-2.5">Tanggal</th><th class="p-2.5">Jam</th><th class="p-2.5">Durasi</th><th class="p-2.5">Aktivitas</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${myLogs.map(l => `<tr><td class="p-2.5">${l.date}</td><td class="p-2.5">${l.start}-${l.end}</td><td class="p-2.5 font-bold text-blue-700">${l.hours} jam</td><td class="p-2.5">${l.task}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function submitLogbook(e) {
+      e.preventDefault();
+      const date = document.getElementById('lb-date').value, start = document.getElementById('lb-start').value, end = document.getElementById('lb-end').value, task = document.getElementById('lb-task').value;
+      const hours = calcHours(start, end);
+      if (hours <= 0) return showToast('Jam selesai harus lebih besar dari jam mulai.', 'error');
+      state.logbooks.unshift({ id: Date.now(), userId: state.currentUser.id, date, start, end, hours, task });
+      addLog('member', `Mengisi logbook ${date} (${hours} jam)`);
+      renderPage(); showToast(`Logbook tersimpan (+${hours} jam)!`);
+    }
+
+    function renderPengajuan() {
+      const isAdmin = state.currentUser.role === 'Admin HCS';
+      const list = (isAdmin || state.currentUser.role === 'CEO') ? state.permissions : state.permissions.filter(p => p.userId === state.currentUser.id);
+      return `
+        <div class="space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-[#0B2545]">Pengajuan Izin, Cuti, Sakit &amp; Resign</h2>
+            ${state.currentUser.role !== 'CEO' ? `<button onclick="openPermModal()" class="px-4 py-2 bg-[#0B2545] text-white rounded-xl text-xs font-semibold">+ Ajukan Baru</button>` : ''}
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-400 uppercase text-[10px]"><tr><th class="p-4">Staff</th><th class="p-4">Jenis</th><th class="p-4">Tanggal</th><th class="p-4">Alasan</th><th class="p-4">Status</th>${isAdmin ? '<th class="p-4 text-right">Aksi</th>' : ''}</tr></thead>
+              <tbody class="divide-y divide-slate-100">
+                ${list.map(p => `<tr><td class="p-4 font-bold">${p.name}</td><td class="p-4">${p.type}</td><td class="p-4">${p.date}</td><td class="p-4">${p.reason}</td><td class="p-4">${statusBadge(p.status)}</td>${isAdmin ? `<td class="p-4 text-right"><button onclick="updatePerm(${p.id},'Disetujui')" class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 font-semibold mr-1">Setujui</button><button onclick="updatePerm(${p.id},'Ditolak')" class="px-2.5 py-1 rounded bg-rose-50 text-rose-700 font-semibold">Tolak</button></td>` : ''}</tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function openPermModal() {
+      openModal(`
+        <h3 class="text-base font-bold text-[#0B2545] mb-4">Form Pengajuan Baru</h3>
+        <form onsubmit="submitPerm(event)" class="space-y-3 text-xs">
+          <div><label class="font-semibold">Jenis</label><select id="pm-type" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-white"><option>Cuti Tahunan</option><option>Izin Pribadi</option><option>Sakit</option><option>Resign</option></select></div>
+          <div><label class="font-semibold">Tanggal</label><input type="date" id="pm-date" value="${TODAY}" required class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+          <div><label class="font-semibold">Alasan</label><textarea id="pm-reason" required rows="3" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"></textarea></div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border">Batal</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#0B2545] text-white font-semibold">Kirim</button></div>
+        </form>`, 'max-w-md');
+    }
+
+    function submitPerm(e) {
+      e.preventDefault();
+      state.permissions.unshift({ id: Date.now(), userId: state.currentUser.id, name: state.currentUser.name, division: state.currentUser.division, type: document.getElementById('pm-type').value, date: document.getElementById('pm-date').value, reason: document.getElementById('pm-reason').value, status: 'Menunggu Persetujuan' });
+      closeModal(); renderPage(); showToast('Pengajuan terkirim!');
+    }
+    function updatePerm(id, status) { const p = state.permissions.find(x => x.id === id); if (p) { p.status = status; renderSidebarNav(); renderPage(); showToast(`Pengajuan ${status}`); } }
+
+    function renderProfil() {
+      const p = state.currentUser.profile;
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 max-w-3xl">
+          <h2 class="text-lg font-bold text-[#0B2545] mb-4">Profil Saya — ${state.currentUser.name}</h2>
+          <form onsubmit="saveProfil(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div><label class="font-semibold">Strength</label><input id="pf-s" value="${p.strength}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+            <div><label class="font-semibold">Weakness</label><input id="pf-w" value="${p.weakness}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+            <div class="md:col-span-2"><label class="font-semibold">Who Are You</label><textarea id="pf-who" rows="2" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200">${p.whoAreYou}</textarea></div>
+            <div><label class="font-semibold">Hadiah Impian</label><input id="pf-g" value="${p.dreamGift}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+            <div><label class="font-semibold">Domisili</label><input id="pf-d" value="${p.domisili}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+            <div><label class="font-semibold">No. WhatsApp</label><input id="pf-wa" value="${p.wa}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+            <div><label class="font-semibold">Instagram</label><input id="pf-ig" value="${p.ig}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+            <div class="md:col-span-2 flex justify-end"><button type="submit" class="px-5 py-2.5 rounded-xl bg-[#0B2545] text-white font-semibold">Simpan Profil</button></div>
+          </form>
+        </div>`;
+    }
+    function saveProfil(e) { e.preventDefault(); showToast('Profil berhasil disimpan!'); }
+
+    // ---------- 7. DATABASE & ACCOUNT MANAGEMENT (ADMIN HCS) ----------
+    const PERMISSION_LABELS = {
+      dashboard: 'Dashboard',
+      sop: 'SOP & Panduan',
+      pengumuman: 'Pengumuman',
+      pengajuan: 'Pengajuan Izin/Cuti',
+      onboarding: 'Onboarding Mission',
+      kpi: 'KPI & Apresiasi',
+      logbook: 'Logbook Absensi',
+      annCrud: 'Announcement CRUD (Leader)',
+      kpiInput: 'Form Input KPI Divisi (Leader)',
+      projectPlanner: 'Project Planner (Leader)',
+      teamProfile: 'Akses Profil Member Divisi'
+    };
+
+    function countActivePerms(u) {
+      if (!u.permissions) return 0;
+      return Object.values(u.permissions).filter(Boolean).length;
+    }
+
+    function renderStaffManagement() {
+      const canManage = state.currentUser.role === 'Admin HCS';
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-[#0B2545]">Database Staff &amp; Account Management</h2>
+              <p class="text-xs text-slate-500">Kelola akun, ubah ID/reset password, dan atur hak akses fitur untuk setiap anggota House Ilmu Indonesia.</p>
+            </div>
+            ${canManage ? `<button onclick="openAccountModal()" class="px-4 py-2.5 bg-[#0B2545] hover:bg-[#133B6B] text-white rounded-xl text-xs font-semibold flex items-center gap-2 self-start"><i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Akun Baru</button>` : ''}
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-400 uppercase text-[10px]">
+                <tr>
+                  <th class="p-4">ID &amp; Nama</th>
+                  <th class="p-4">Role</th>
+                  <th class="p-4">Divisi &amp; Jabatan</th>
+                  <th class="p-4">Status</th>
+                  <th class="p-4">Fitur Aktif</th>
+                  ${canManage ? '<th class="p-4 text-right">Aksi</th>' : ''}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${state.users.map(u => `
+                  <tr class="hover:bg-slate-50/70 transition">
+                    <td class="p-4">
+                      <div class="font-bold text-[#0B2545]">${u.name}</div>
+                      <div class="text-[10px] font-mono text-slate-400">${u.id}</div>
+                    </td>
+                    <td class="p-4 font-medium text-slate-700">${u.role}</td>
+                    <td class="p-4">
+                      <div class="font-medium text-slate-700">${u.division}</div>
+                      <div class="text-[10px] text-slate-400">${u.title || '-'}</div>
+                    </td>
+                    <td class="p-4">${statusBadge(u.status)}</td>
+                    <td class="p-4">
+                      <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">${countActivePerms(u)} / 11 fitur</span>
+                    </td>
+                    ${canManage ? `
+                      <td class="p-4 text-right whitespace-nowrap space-x-1.5">
+                        <button onclick="openPermissionsModal('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-[10px] font-bold">Hak Akses</button>
+                        <button onclick="openAccountModal('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-[10px] font-bold">Edit / Password</button>
+                        <button onclick="confirmDeleteAccount('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-[10px] font-bold">Hapus</button>
+                      </td>` : ''}
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function openAccountModal(editId = null) {
+      const u = editId ? state.users.find(x => x.id === editId) : null;
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-[#0B2545]">${u ? 'Edit Akun & Reset Password' : 'Buat Akun Baru'}</h3>
+          <button onclick="closeModal()"><i data-lucide="x" class="w-5 h-5 text-slate-400"></i></button>
+        </div>
+        <form onsubmit="submitAccount(event, '${editId || ''}')" class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="font-semibold text-slate-700">ID Akun</label><input id="acc-id" required value="${u ? u.id : ''}" placeholder="HI-0299" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 font-mono"/></div>
+            <div><label class="font-semibold text-slate-700">Nama Lengkap</label><input id="acc-name" required value="${u ? u.name : ''}" placeholder="Nama staff" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="font-semibold text-slate-700">Role</label>
+              <select id="acc-role" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-white">
+                ${['Member Biasa','Member Leader','Admin HCS','CEO'].map(r => `<option ${u && u.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="font-semibold text-slate-700">Divisi</label>
+              <select id="acc-div" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-white">
+                ${['Technology','Marketing 1','Marketing 2','Human Capital','Business Development','CEO Office'].map(d => `<option ${u && u.division === d ? 'selected' : ''}>${d}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="font-semibold text-slate-700">Jabatan</label><input id="acc-title" value="${u ? (u.title || '') : ''}" placeholder="Contoh: Staff / VP / HO" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+            <div><label class="font-semibold text-slate-700">Status</label>
+              <select id="acc-status" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-white">
+                <option ${!u || u.status === 'Aktif' ? 'selected' : ''}>Aktif</option>
+                <option ${u && u.status === 'Nonaktif' ? 'selected' : ''}>Nonaktif</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700">${u ? 'Reset Password (kosongkan jika tidak diubah)' : 'Password Awal'}</label>
+            <input type="text" id="acc-pass" ${u ? '' : 'required'} value="${u ? '' : '123456'}" placeholder="Masukkan password baru..." class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#0B2545] text-white font-semibold">Simpan Akun</button>
+          </div>
+        </form>`, 'max-w-lg');
+    }
+
+    function submitAccount(e, oldId) {
+      e.preventDefault();
+      const newId = document.getElementById('acc-id').value.trim();
+      const name = document.getElementById('acc-name').value.trim();
+      const role = document.getElementById('acc-role').value;
+      const division = document.getElementById('acc-div').value;
+      const title = document.getElementById('acc-title').value.trim();
+      const status = document.getElementById('acc-status').value;
+      const pass = document.getElementById('acc-pass').value;
+
+      if (oldId) {
+        const u = state.users.find(x => x.id === oldId);
+        if (u) {
+          u.id = newId; u.name = name; u.role = role; u.division = division; u.title = title; u.status = status;
+          if (pass) u.password = pass;
+          u.avatar = name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+          addLog('leader', `Mengedit akun ${name} (${oldId} → ${newId})${pass ? ' & reset password' : ''}`, 'Account Management');
+          showToast(`Akun ${name} berhasil diperbarui!`);
+        }
+      } else {
+        if (state.users.some(x => x.id.toLowerCase() === newId.toLowerCase())) {
+          return showToast('ID Akun sudah digunakan!', 'error');
+        }
+        state.users.push({
+          id: newId, name, role, division, title, password: pass || '123456', status,
+          avatar: name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase(),
+          permissions: { dashboard: true, sop: true, pengumuman: true, pengajuan: true, onboarding: true, kpi: true, logbook: true, annCrud: role !== 'Member Biasa', kpiInput: role !== 'Member Biasa', projectPlanner: role !== 'Member Biasa', teamProfile: role !== 'Member Biasa' },
+          profile: { strength: '-', weakness: '-', whoAreYou: '-', dreamGift: '-', dob: '', domisili: '-', wa: '-', linkedin: '-', ig: '-' }
+        });
+        addLog('leader', `Membuat akun baru: ${name} (${newId}) - ${role}`, 'Account Management');
+        showToast(`Akun ${name} berhasil dibuat!`);
+      }
+      closeModal(); renderPage();
+    }
+
+    function openPermissionsModal(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <div><h3 class="text-base font-bold text-[#0B2545]">Atur Hak Akses Fitur</h3><p class="text-[11px] text-slate-400">${u.name} (${u.id}) &bull; ${u.role}</p></div>
+          <button onclick="closeModal()"><i data-lucide="x" class="w-5 h-5 text-slate-400"></i></button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          ${Object.entries(PERMISSION_LABELS).map(([key, label]) => `
+            <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-blue-50 transition">
+              <span class="font-medium text-slate-700">${label}</span>
+              <input type="checkbox" ${u.permissions[key] ? 'checked' : ''} onchange="toggleUserPerm('${u.id}', '${key}', this.checked)" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"/>
+            </label>`).join('')}
+        </div>
+        <div class="flex justify-end mt-5"><button onclick="closeModal(); renderPage()" class="px-5 py-2 rounded-xl bg-[#0B2545] text-white text-xs font-semibold">Selesai</button></div>`, 'max-w-xl');
+    }
+
+    function toggleUserPerm(userId, key, val) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      u.permissions[key] = val;
+      addLog('leader', `Mengubah akses "${PERMISSION_LABELS[key]}" untuk ${u.name} menjadi ${val ? 'Aktif' : 'Nonaktif'}`, 'Hak Akses');
+      showToast(`Akses ${PERMISSION_LABELS[key]} diperbarui.`);
+    }
+
+    function confirmDeleteAccount(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u) return;
+      if (u.id === state.currentUser.id) return showToast('Tidak dapat menghapus akun yang sedang digunakan!', 'error');
+      openModal(`
+        <h3 class="text-base font-bold text-rose-700 mb-2">Hapus Akun Staff?</h3>
+        <p class="text-xs text-slate-600 mb-5">Anda yakin ingin menghapus akun <strong>${u.name} (${u.id})</strong> secara permanen dari sistem?</p>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs">Batal</button>
+          <button onclick="deleteAccount('${u.id}')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Ya, Hapus Akun</button>
+        </div>`, 'max-w-md');
+    }
+
+    function deleteAccount(userId) {
+      const u = state.users.find(x => x.id === userId);
+      state.users = state.users.filter(x => x.id !== userId);
+      if (u) addLog('leader', `Menghapus akun ${u.name} (${u.id})`, 'Account Management');
+      closeModal(); renderPage(); showToast('Akun berhasil dihapus.');
+    }
+
+    // ---------- 8. LOG ACTIVITY OF THE SYSTEM (2 SECTIONS: LEADER & MEMBER) ----------
+    function renderActivityLogs() {
+      const q = state.activitySearch.toLowerCase();
+      const match = l => !q || l.actor.toLowerCase().includes(q) || l.detail.toLowerCase().includes(q) || l.module.toLowerCase().includes(q) || l.role.toLowerCase().includes(q);
+      const leaderLogs = state.activityLogs.filter(l => l.category === 'leader' && match(l));
+      const memberLogs = state.activityLogs.filter(l => l.category === 'member' && match(l));
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-[#0B2545]">Log Activity of The System</h2>
+              <p class="text-xs text-slate-500">Pantau aktivitas perubahan oleh Leader/HC serta riwayat login dan aktivitas Member secara real-time.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input value="${state.activitySearch}" oninput="state.activitySearch=this.value; renderPage()" placeholder="Cari nama / aksi..." class="pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"/>
+              </div>
+              <button onclick="renderPage(); showToast('Log activity diperbarui.')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh</button>
+              <button onclick="exportActivityCSV()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> CSV</button>
+            </div>
+          </div>
+
+          <!-- SECTION 1: LEADER & HC ACTIVITY -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Section 1</span>
+                <h3 class="text-sm font-bold text-[#0B2545]">Leader &amp; HC Activity</h3>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">${leaderLogs.length} aktivitas</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-400 uppercase text-[10px]">
+                  <tr><th class="p-3.5">Waktu</th><th class="p-3.5">Nama &amp; ID Akun</th><th class="p-3.5">Role</th><th class="p-3.5">Modul / Aksi</th><th class="p-3.5">Detail Perubahan</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${leaderLogs.length ? leaderLogs.map(l => `
+                    <tr><td class="p-3.5 whitespace-nowrap text-slate-500">${l.time}</td><td class="p-3.5 font-bold text-slate-800">${l.actor} <span class="text-[10px] font-mono font-normal text-slate-400">(${l.actorId})</span></td><td class="p-3.5">${l.role}</td><td class="p-3.5"><span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold text-[10px]">${l.module}</span></td><td class="p-3.5 text-slate-600">${l.detail}</td></tr>`).join('') : `<tr><td colspan="5" class="p-6 text-center text-slate-400">Tidak ada log aktivitas Leader &amp; HC.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- SECTION 2: MEMBER ACTIVITY -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#F58220]">Section 2</span>
+                <h3 class="text-sm font-bold text-[#0B2545]">Member Activity (Riwayat Login &amp; Aksi)</h3>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-orange-50 text-orange-700 text-[10px] font-bold">${memberLogs.length} aktivitas</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-400 uppercase text-[10px]">
+                  <tr><th class="p-3.5">Waktu Login / Aksi</th><th class="p-3.5">Nama &amp; ID Akun</th><th class="p-3.5">Modul / Aksi</th><th class="p-3.5">Aktivitas Saat Login</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${memberLogs.length ? memberLogs.map(l => `
+                    <tr><td class="p-3.5 whitespace-nowrap text-slate-500">${l.time}</td><td class="p-3.5 font-bold text-slate-800">${l.actor} <span class="text-[10px] font-mono font-normal text-slate-400">(${l.actorId})</span></td><td class="p-3.5"><span class="px-2 py-0.5 rounded bg-orange-50 text-orange-700 font-semibold text-[10px]">${l.module}</span></td><td class="p-3.5 text-slate-600">${l.detail}</td></tr>`).join('') : `<tr><td colspan="4" class="p-6 text-center text-slate-400">Tidak ada log aktivitas Member.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function exportActivityCSV() {
+      const csv = 'Kategori,Waktu,Nama,ID Akun,Role,Modul,Detail\n' +
+        state.activityLogs.map(l => `${l.category},"${l.time}","${l.actor}","${l.actorId}","${l.role}","${l.module}","${l.detail.replace(/"/g,'""')}"`).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Log_Activity_HaloAiko_${TODAY}.csv`; a.click();
+      showToast('Log Activity berhasil diekspor ke CSV!');
+    }
+
+    function renderTeamDivisi() {
+      const team = state.users.filter(u => u.division === state.currentUser.division);
+      return `<div class="space-y-4"><h2 class="text-lg font-bold text-[#0B2545]">Profil Member Divisi ${state.currentUser.division}</h2><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${team.map(u => `<div class="bg-white rounded-2xl border p-4 shadow-sm flex items-center gap-3"><div class="w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center">${u.avatar}</div><div><div class="text-sm font-bold text-[#0B2545]">${u.name}</div><div class="text-[11px] text-slate-400">${u.role} &bull; ${u.profile.domisili}</div></div></div>`).join('')}</div></div>`;
+    }
+
+    // ---------- 9. REPORT PROJECT & PROJECT PLANNER (PENGAJUAN → ACC/REVISI CEO → CHECKLIST & ROADMAP TABEL) ----------
+    const ROADMAP_MONTHS = ['Juli', 'Agustus', 'September', 'Oktober', 'November'];
+    const PROJECT_DIVISIONS = ['Semua', 'Technology', 'Human Capital', 'Marketing 1', 'Marketing 2', 'CEO Office'];
+
+    function calcProjectProgress(p) {
+      if (!p.tasks || !p.tasks.length) return 0;
+      return Math.round((p.tasks.filter(t => t.done).length / p.tasks.length) * 100);
+    }
+
+    function syncProjectCompletion(p) {
+      if (p.status === 'Disetujui CEO' || p.status === '100% Selesai') {
+        const pct = calcProjectProgress(p);
+        p.status = (p.tasks.length > 0 && pct === 100) ? '100% Selesai' : 'Disetujui CEO';
+      }
+    }
+
+    function renderProjects() {
+      const isCEO = state.currentUser.role === 'CEO';
+      const isLeader = state.currentUser.role === 'Member Leader' || state.currentUser.role === 'Admin HCS';
+      const filtered = state.projects.filter(p => state.projectDivFilter === 'Semua' || p.division === state.projectDivFilter);
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-[#0B2545]">${isCEO ? 'Project Monitoring & Approval CEO' : 'Report Project & Project Planner'}</h2>
+              <p class="text-xs text-slate-500">Alur HI-Lead Batch 6: Pengajuan Leader &rarr; Review &amp; ACC/Revisi CEO &rarr; To-Do Checklist &amp; Roadmap.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+                <button onclick="state.projectView='list'; renderPage()" class="px-3 py-1.5 rounded-lg transition ${state.projectView === 'list' ? 'bg-white text-[#0B2545] shadow-sm' : 'text-slate-500'}">Daftar Proyek</button>
+                <button onclick="state.projectView='roadmap'; renderPage()" class="px-3 py-1.5 rounded-lg transition ${state.projectView === 'roadmap' ? 'bg-white text-[#0B2545] shadow-sm' : 'text-slate-500'}">Roadmap (Tabel)</button>
+              </div>
+              ${isLeader ? `<button onclick="openProjectProposalModal()" class="px-4 py-2 bg-[#0B2545] hover:bg-[#133B6B] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> Ajukan Proyek</button>` : ''}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            ${PROJECT_DIVISIONS.map(d => `<button onclick="state.projectDivFilter='${d}'; renderPage()" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition ${state.projectDivFilter === d ? 'bg-[#0B2545] text-white border-[#0B2545]' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${d}</button>`).join('')}
+          </div>
+
+          ${state.projectView === 'roadmap' ? renderProjectRoadmapTable(filtered) : renderProjectCards(filtered, isCEO, isLeader)}
+        </div>`;
+    }
+
+    function renderProjectCards(list, isCEO, isLeader) {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          ${list.map(p => {
+            const pct = calcProjectProgress(p);
+            const isApproved = p.status === 'Disetujui CEO' || p.status === '100% Selesai';
+            const typeBadge = p.type === 'Core Project' ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-emerald-100 text-emerald-800 border-emerald-300';
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between gap-4">
+                <div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${typeBadge}">${p.type}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">${p.division} &bull; ${p.subDivision}</span>
+                    </div>
+                    ${statusBadge(p.status)}
+                  </div>
+                  <h3 class="text-sm font-extrabold text-[#0B2545]">${p.title}</h3>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Leader: <strong>${p.leader}</strong> &bull; Timeline: ${p.startMonth} – ${p.endMonth} 2026</p>
+                  <p class="text-xs text-slate-600 mt-2 leading-relaxed"><strong>Tujuan:</strong> ${p.description}</p>
+                  <p class="text-[11px] text-slate-500 mt-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100"><strong>Evaluasi/Review:</strong> ${p.evaluation}</p>
+
+                  ${p.status === 'Perlu Revisi' && p.revisionNote ? `
+                    <div class="mt-2.5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                      <strong>Catatan Revisi CEO:</strong> ${p.revisionNote}
+                    </div>` : ''}
+
+                  ${isApproved ? `
+                    <div class="mt-4 pt-3 border-t border-slate-100">
+                      <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="font-bold text-[#0B2545]">To-Do Checklist Pencapaian</span>
+                        <span class="font-extrabold text-blue-700">${pct}% (${p.tasks.filter(t=>t.done).length}/${p.tasks.length})</span>
+                      </div>
+                      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-3"><div class="h-full ${pct === 100 ? 'bg-emerald-500' : 'bg-blue-600'} rounded-full transition-all" style="width:${pct}%"></div></div>
+                      <div class="space-y-2">
+                        ${p.tasks.map(t => `
+                          <div class="flex items-start justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                            <label class="flex items-start gap-2 cursor-pointer flex-1">
+                              <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleProjectTask(${p.id}, ${t.id})" class="mt-0.5 rounded text-blue-600"/>
+                              <div>
+                                <div class="${t.done ? 'line-through text-slate-400' : 'font-medium text-slate-700'}">${t.name}</div>
+                                <div class="text-[10px] text-slate-400">PIC: ${t.pic} &bull; Target: ${t.target}</div>
+                              </div>
+                            </label>
+                            ${isLeader ? `<div class="flex items-center gap-1 shrink-0"><button onclick="openTaskModal(${p.id}, ${t.id})" class="p-1 text-slate-400 hover:text-blue-600"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button><button onclick="deleteProjectTask(${p.id}, ${t.id})" class="p-1 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div>` : ''}
+                          </div>`).join('')}
+                      </div>
+                      ${isLeader ? `<button onclick="openTaskModal(${p.id})" class="mt-2.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-bold flex items-center gap-1"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Checklist</button>` : ''}
+                    </div>` : ''}
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  ${isCEO && (p.status === 'Diajukan (Menunggu Review CEO)' || p.status === 'Perlu Revisi') ? `
+                    <button onclick="openRevisionModal(${p.id})" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold">Minta Revisi</button>
+                    <button onclick="approveProject(${p.id})" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">ACC / Setujui CEO</button>` : ''}
+                  ${isLeader && p.status === 'Perlu Revisi' ? `
+                    <button onclick="openProjectProposalModal(${p.id})" class="px-3.5 py-1.5 rounded-xl bg-[#F58220] hover:bg-[#E06D10] text-white text-xs font-bold">Edit &amp; Kirim Ulang</button>` : ''}
+                </div>
+              </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    function renderProjectRoadmapTable(list) {
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead class="bg-[#0B2545] text-white text-[11px]">
+              <tr>
+                <th class="p-3.5 border border-slate-700/40 min-w-[180px]">Divisi / Sub-Divisi</th>
+                <th class="p-3.5 border border-slate-700/40 min-w-[220px]">Nama Proyek</th>
+                ${ROADMAP_MONTHS.map(m => `<th class="p-3.5 border border-slate-700/40 text-center min-w-[95px]">${m}</th>`).join('')}
+                <th class="p-3.5 border border-slate-700/40 text-center">Detail</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${list.map(p => {
+                const sIdx = ROADMAP_MONTHS.indexOf(p.startMonth);
+                const eIdx = ROADMAP_MONTHS.indexOf(p.endMonth);
+                const cellColor = p.status === '100% Selesai' ? 'bg-blue-500 text-white' : (p.type === 'Core Project' ? 'bg-amber-400 text-amber-950' : 'bg-emerald-500 text-white');
+                return `
+                  <tr class="hover:bg-slate-50">
+                    <td class="p-3.5 border border-slate-100"><div class="font-bold text-[#0B2545]">${p.division}</div><div class="text-[10px] text-slate-400">${p.subDivision}</div></td>
+                    <td class="p-3.5 border border-slate-100"><div class="font-semibold text-slate-800">${p.title}</div><div class="mt-1">${statusBadge(p.status)}</div></td>
+                    ${ROADMAP_MONTHS.map((m, idx) => {
+                      const active = idx >= sIdx && idx <= eIdx;
+                      return `<td class="p-2 border border-slate-100 text-center">${active ? `<div class="py-2 px-1 rounded-lg text-[10px] font-bold shadow-sm ${cellColor}">${p.type === 'Core Project' ? 'Core' : 'Init'}</div>` : `<span class="text-slate-200">&mdash;</span>`}</td>`;
+                    }).join('')}
+                    <td class="p-3 border border-slate-100 text-center"><button onclick="state.projectView='list'; renderPage()" class="text-blue-600 font-bold hover:underline">Lihat</button></td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+          <div class="p-3 bg-slate-50 border-t border-slate-100 flex flex-wrap gap-4 text-[11px] text-slate-600">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> Core Project</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Initiated Project</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-blue-500 inline-block"></span> 100% Selesai</span>
+          </div>
+        </div>`;
+    }
+
+    function openProjectProposalModal(editId = null) {
+      const p = editId ? state.projects.find(x => x.id === editId) : null;
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-[#0B2545]">${p ? 'Edit & Kirim Ulang Proyek' : 'Ajukan Proyek Baru (HI-Lead Batch 6)'}</h3>
+          <button onclick="closeModal()"><i data-lucide="x" class="w-5 h-5 text-slate-400"></i></button>
+        </div>
+        <form onsubmit="submitProjectProposal(event, ${editId || 'null'})" class="space-y-3 text-xs">
+          <div><label class="font-semibold">Nama Proyek</label><input id="pr-title" required value="${p ? p.title : ''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="font-semibold">Divisi</label>
+              <select id="pr-div" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-white">
+                ${PROJECT_DIVISIONS.filter(d => d !== 'Semua').map(d => `<option ${p && p.division === d ? 'selected' : ''}>${d}</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="font-semibold">Sub-Divisi</label><input id="pr-sub" required value="${p ? p.subDivision : 'Web Development'}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div><label class="font-semibold">Tipe Proyek</label>
+              <select id="pr-type" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-white">
+                <option ${p && p.type === 'Core Project' ? 'selected' : ''}>Core Project</option>
+                <option ${p && p.type === 'Initiated Project' ? 'selected' : ''}>Initiated Project</option>
+              </select>
+            </div>
+            <div><label class="font-semibold">Bulan Mulai</label>
+              <select id="pr-start" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-white">
+                ${ROADMAP_MONTHS.map(m => `<option ${p && p.startMonth === m ? 'selected' : ''}>${m}</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="font-semibold">Bulan Selesai</label>
+              <select id="pr-end" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-white">
+                ${ROADMAP_MONTHS.map(m => `<option ${(p ? p.endMonth === m : m === 'November') ? 'selected' : ''}>${m}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div><label class="font-semibold">Kegunaan / Tujuan Utama (Why / Description)</label><textarea id="pr-desc" required rows="3" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200">${p ? p.description : ''}</textarea></div>
+          <div><label class="font-semibold">Evaluasi Batch 5 &amp; Rencana Review Batch 6</label><textarea id="pr-eval" required rows="2" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200">${p ? p.evaluation : ''}</textarea></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#0B2545] text-white font-semibold">Kirim ke CEO</button>
+          </div>
+        </form>`, 'max-w-xl');
+    }
+
+    function submitProjectProposal(e, editId) {
+      e.preventDefault();
+      const data = {
+        title: document.getElementById('pr-title').value,
+        division: document.getElementById('pr-div').value,
+        subDivision: document.getElementById('pr-sub').value,
+        type: document.getElementById('pr-type').value,
+        startMonth: document.getElementById('pr-start').value,
+        endMonth: document.getElementById('pr-end').value,
+        description: document.getElementById('pr-desc').value,
+        evaluation: document.getElementById('pr-eval').value,
+        status: 'Diajukan (Menunggu Review CEO)',
+        revisionNote: ''
+      };
+      if (editId) {
+        Object.assign(state.projects.find(x => x.id === editId), data);
+        addLog('leader', `Mengirim ulang revisi proyek: ${data.title}`, 'Project Planner');
+      } else {
+        state.projects.unshift({ id: Date.now(), leader: state.currentUser.name, tasks: [], ...data });
+        addLog('leader', `Mengajukan proyek baru: ${data.title}`, 'Project Planner');
+      }
+      closeModal(); renderPage(); showToast('Proyek berhasil diajukan ke CEO!');
+    }
+
+    function approveProject(id) {
+      const p = state.projects.find(x => x.id === id);
+      if (!p) return;
+      p.status = 'Disetujui CEO';
+      p.revisionNote = '';
+      addLog('leader', `CEO meng-ACC proyek: ${p.title}`, 'Project Approval');
+      renderPage(); showToast(`Proyek "${p.title}" resmi di-ACC CEO!`);
+    }
+
+    function openRevisionModal(id) {
+      const p = state.projects.find(x => x.id === id);
+      openModal(`
+        <h3 class="text-base font-bold text-[#0B2545] mb-2">Minta Revisi Proyek</h3>
+        <p class="text-xs text-slate-500 mb-3">${p.title}</p>
+        <form onsubmit="submitRevision(event, ${id})" class="space-y-3 text-xs">
+          <div><label class="font-semibold">Catatan Revisi Wajib</label><textarea id="rev-note" required rows="3" placeholder="Jelaskan bagian mana yang perlu dilengkapi..." class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"></textarea></div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-semibold">Kirim Revisi</button>
+          </div>
+        </form>`, 'max-w-md');
+    }
+
+    function submitRevision(e, id) {
+      e.preventDefault();
+      const p = state.projects.find(x => x.id === id);
+      p.status = 'Perlu Revisi';
+      p.revisionNote = document.getElementById('rev-note').value;
+      addLog('leader', `CEO meminta revisi pada proyek: ${p.title}`, 'Project Approval');
+      closeModal(); renderPage(); showToast('Catatan revisi dikirim ke Leader.');
+    }
+
+    function openTaskModal(projectId, taskId = null) {
+      const p = state.projects.find(x => x.id === projectId);
+      const t = taskId ? p.tasks.find(x => x.id === taskId) : null;
+      openModal(`
+        <h3 class="text-base font-bold text-[#0B2545] mb-3">${t ? 'Edit Checklist' : 'Tambah To-Do Checklist'}</h3>
+        <form onsubmit="submitProjectTask(event, ${projectId}, ${taskId || 'null'})" class="space-y-3 text-xs">
+          <div><label class="font-semibold">Nama Pencapaian / Checklist</label><input id="tk-name" required value="${t ? t.name : ''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="font-semibold">PIC</label><input id="tk-pic" required value="${t ? t.pic : state.currentUser.name}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+            <div><label class="font-semibold">Target Tanggal</label><input type="date" id="tk-date" required value="${t ? t.target : '2026-10-30'}" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200"/></div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#0B2545] text-white font-semibold">Simpan Checklist</button>
+          </div>
+        </form>`, 'max-w-md');
+    }
+
+    function submitProjectTask(e, projectId, taskId) {
+      e.preventDefault();
+      const p = state.projects.find(x => x.id === projectId);
+      const data = { name: document.getElementById('tk-name').value, pic: document.getElementById('tk-pic').value, target: document.getElementById('tk-date').value };
+      if (taskId) {
+        Object.assign(p.tasks.find(x => x.id === taskId), data);
+        addLog('leader', `Mengedit checklist "${data.name}" pada ${p.title}`, 'Project Planner');
+      } else {
+        p.tasks.push({ id: Date.now(), done: false, ...data });
+        addLog('leader', `Menambah checklist "${data.name}" pada ${p.title}`, 'Project Planner');
+      }
+      syncProjectCompletion(p);
+      closeModal(); renderPage(); showToast('Checklist tersimpan!');
+    }
+
+    function toggleProjectTask(projectId, taskId) {
+      const p = state.projects.find(x => x.id === projectId);
+      const t = p.tasks.find(x => x.id === taskId);
+      t.done = !t.done;
+      syncProjectCompletion(p);
+      addLog('leader', `Checklist "${t.name}" pada ${p.title} ditandai ${t.done ? 'Selesai' : 'Belum'}`, 'Project Planner');
+      renderPage();
+    }
+
+    function deleteProjectTask(projectId, taskId) {
+      const p = state.projects.find(x => x.id === projectId);
+      p.tasks = p.tasks.filter(x => x.id !== taskId);
+      syncProjectCompletion(p);
+      renderPage(); showToast('Checklist dihapus.');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('login-logo').innerHTML = HI_LOGO_SVG;
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
