@@ -1,6 +1,6 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/houseilm/public_html/HIinternalsistem.biz.id/
+    - export DEPLOYPATH=/home/houseilm/public_html/internalsistem/
     - /bin/mkdir -p $DEPLOYPATH
     - /bin/cp -R . $DEPLOYPATH
