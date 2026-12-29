@@ -1,0 +1,7 @@
+
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/houseilm/public_html/sistem2/
+    - /bin/mkdir -p $DEPLOYPATH
+    - /bin/cp -R index.html *.html css js assets images $DEPLOYPATH
